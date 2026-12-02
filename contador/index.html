@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contador até a volta de Alexandre</title>
+  <link rel="icon" href="../favicon.ico">
+  <script src="contador.js" defer></script>
+  <style>
+    :root {
+      --bg-top: #e8f4ff;
+      --bg-bottom: #fff6e9;
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --text-main: #223042;
+      --text-muted: #5a6b80;
+      --accent: #ff6b4a;
+      --accent-soft: #ffe7e0;
+      --teal: #1b998b;
+      --shadow: 0 18px 45px rgba(34, 48, 66, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(170deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 32px 28px 28px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-soft);
+      color: #c94427;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(1.7rem, 4vw, 2.55rem);
+      line-height: 1.15;
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
+    .contador-box {
+      background: linear-gradient(135deg, #fff8f3 0%, #f1f9ff 100%);
+      border: 2px solid #e6eff8;
+      border-radius: 22px;
+      padding: 20px 18px;
+      margin: 0 auto 24px;
+      max-width: 620px;
+    }
+
+    .dias-destaque {
+      font-size: clamp(1.6rem, 4.5vw, 2.5rem);
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 0 0 8px;
+    }
+
+    .dias-destaque strong {
+      font-size: clamp(2.4rem, 6vw, 3.6rem);
+      color: var(--accent);
+      display: inline-block;
+      margin: 0 4px;
+      vertical-align: baseline;
+    }
+
+    .dias-destaque.chegou {
+      color: var(--teal);
+      font-size: clamp(1.9rem, 5vw, 2.8rem);
+      margin-bottom: 6px;
+    }
+
+    .relogio-vivo {
+      font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+      color: var(--text-muted);
+      font-weight: 700;
+      margin: 0 0 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .jornada-pill {
+      display: inline-block;
+      background: #ffffff;
+      border: 1.5px solid #dbe7f3;
+      color: #36506c;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .cena-wrapper {
+      background: #eaf6ff;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid #d7ebfc;
+      box-shadow: inset 0 2px 10px rgba(34, 48, 66, 0.05);
+    }
+
+    svg#cena {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .rodape-datas {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 0 6px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Animação do bonequinho godinho */
+    #boneco {
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #boneco .perna-esq,
+    #boneco .perna-dir,
+    #boneco .braco-esq,
+    #boneco .braco-dir,
+    #boneco .corpo-quique {
+      transform-box: fill-box;
+    }
+
+    #boneco .perna-esq { transform-origin: 50% 10%; }
+    #boneco .perna-dir { transform-origin: 50% 10%; }
+    #boneco .braco-esq { transform-origin: 70% 15%; }
+    #boneco .braco-dir { transform-origin: 30% 15%; }
+    #boneco .corpo-quique { transform-origin: 50% 100%; }
+
+    #boneco.andando .perna-esq {
+      animation: balanco-a 0.65s ease-in-out infinite alternate;
+    }
+
+    #boneco.andando .perna-dir {
+      animation: balanco-b 0.65s ease-in-out infinite alternate;
+    }
+
+    #boneco.andando .braco-esq {
+      animation: balanco-b 0.65s ease-in-out infinite alternate;
+    }
+
+    #boneco.andando .braco-dir {
+      animation: balanco-a 0.65s ease-in-out infinite alternate;
+    }
+
+    #boneco.andando .corpo-quique {
+      animation: quique 0.325s ease-in-out infinite alternate;
+    }
+
+    @keyframes balanco-a {
+      from { transform: rotate(-20deg); }
+      to   { transform: rotate(20deg); }
+    }
+
+    @keyframes balanco-b {
+      from { transform: rotate(20deg); }
+      to   { transform: rotate(-20deg); }
+    }
+
+    @keyframes quique {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(-4px); }
+    }
+
+    /* Nuvens suaves */
+    .nuvem-lenta {
+      animation: flutuar 14s ease-in-out infinite alternate;
+    }
+
+    .nuvem-lenta-2 {
+      animation: flutuar 19s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes flutuar {
+      from { transform: translateX(-10px); }
+      to   { transform: translateX(14px); }
+    }
+
+    /* Confetes simples quando Alexandre chega */
+    .confetes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .confete {
+      position: absolute;
+      top: -10%;
+      font-size: 1.5rem;
+      animation: cair linear infinite;
+      opacity: 0.92;
+    }
+
+    @keyframes cair {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(115vh) rotate(360deg); opacity: 0.2; }
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 22px 14px 20px;
+        border-radius: 22px;
+      }
+
+      .contador-box {
+        padding: 16px 12px;
+      }
+
+      .rodape-datas {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="confetes" class="confetes" aria-hidden="true"></div>
+
+  <main class="container">
+    <section class="card">
+      <div class="badge" id="badge-data">Rumo a 22 de dezembro</div>
+      <h1>Contador até a volta de Alexandre</h1>
+
+      <div class="contador-box">
+        <p class="dias-destaque" id="dias-destaque">
+          faltam <strong id="numero-dias">20</strong> dias
+        </p>
+        <p class="relogio-vivo" id="relogio-vivo">
+          20d 00h 00m 00s até 22/12
+        </p>
+        <span class="jornada-pill" id="jornada-texto">Dia 1 de 21 da caminhada</span>
+      </div>
+
+      <div class="cena-wrapper">
+        <svg id="cena" viewBox="0 0 1000 320" role="img" aria-label="Ilustração de um bonequinho gordinho caminhando de uma casa até a universidade">
+          <defs>
+            <linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a7dcff" />
+              <stop offset="72%" stop-color="#dff2ff" />
+              <stop offset="100%" stop-color="#fff4db" />
+            </linearGradient>
+            <linearGradient id="grama-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7fd17a" />
+              <stop offset="100%" stop-color="#58b35a" />
+            </linearGradient>
+          </defs>
+
+          <!-- Céu -->
+          <rect x="0" y="0" width="1000" height="238" fill="url(#ceu-grad)" />
+
+          <!-- Sol -->
+          <g transform="translate(500, 62)">
+            <circle cx="0" cy="0" r="32" fill="#ffd95e" />
+            <circle cx="0" cy="0" r="42" fill="#ffd95e" opacity="0.28" />
+          </g>
+
+          <!-- Nuvens -->
+          <g class="nuvem-lenta" fill="#ffffff" opacity="0.9">
+            <ellipse cx="265" cy="70" rx="34" ry="16" />
+            <ellipse cx="288" cy="62" rx="26" ry="18" />
+            <ellipse cx="310" cy="72" rx="24" ry="13" />
+          </g>
+          <g class="nuvem-lenta-2" fill="#ffffff" opacity="0.88">
+            <ellipse cx="705" cy="60" rx="36" ry="16" />
+            <ellipse cx="730" cy="52" rx="28" ry="18" />
+            <ellipse cx="755" cy="62" rx="25" ry="13" />
+          </g>
+
+          <!-- Colinas suaves ao fundo -->
+          <path d="M0,238 Q190,190 400,238 T820,238 T1000,220 L1000,245 L0,245 Z" fill="#9ee091" opacity="0.6" />
+
+          <!-- Chão verde -->
+          <rect x="0" y="236" width="1000" height="84" fill="url(#grama-grad)" />
+
+          <!-- Estrada / Caminho horizontal (de x=180 até x=820) -->
+          <rect x="150" y="248" width="700" height="24" rx="12" fill="#e6cfa7" stroke="#cfb181" stroke-width="2" />
+          <rect id="caminho-progresso" x="180" y="256" width="0" height="8" rx="4" fill="#ff8f6b" />
+
+          <!-- 21 marquinhas (preenchidas via JS) -->
+          <g id="marcas-dias"></g>
+
+          <!-- CASA (esquerda) -->
+          <g id="casa" transform="translate(30, 128)">
+            <!-- Chaminé -->
+            <rect x="86" y="14" width="16" height="32" rx="2" fill="#b85d4c" />
+            <circle cx="94" cy="4" r="5" fill="#ffffff" opacity="0.7" />
+            <circle cx="101" cy="-6" r="7" fill="#ffffff" opacity="0.5" />
+            <!-- Corpo da casa -->
+            <rect x="18" y="48" width="96" height="74" rx="5" fill="#fff5df" stroke="#d8be98" stroke-width="2" />
+            <!-- Telhado triangular -->
+            <polygon points="8,52 66,10 124,52" fill="#e8644c" stroke="#c84c36" stroke-width="2" stroke-linejoin="round" />
+            <!-- Porta -->
+            <rect x="52" y="78" width="28" height="44" rx="4" fill="#9b613c" />
+            <circle cx="74" cy="100" r="2.5" fill="#ffd95e" />
+            <!-- Janela -->
+            <rect x="26" y="68" width="20" height="20" rx="3" fill="#9bd8ff" stroke="#7c5638" stroke-width="2" />
+            <line x1="36" y1="68" x2="36" y2="88" stroke="#7c5638" stroke-width="1.5" />
+            <line x1="26" y1="78" x2="46" y2="78" stroke="#7c5638" stroke-width="1.5" />
+            <!-- Janela direita -->
+            <rect x="86" y="68" width="20" height="20" rx="3" fill="#9bd8ff" stroke="#7c5638" stroke-width="2" />
+            <line x1="96" y1="68" x2="96" y2="88" stroke="#7c5638" stroke-width="1.5" />
+            <line x1="86" y1="78" x2="106" y2="78" stroke="#7c5638" stroke-width="1.5" />
+            <!-- Legenda -->
+            <rect x="34" y="138" width="64" height="22" rx="11" fill="#ffffff" opacity="0.92" />
+            <text x="66" y="153" text-anchor="middle" font-size="13" font-weight="800" fill="#223042">Casa</text>
+          </g>
+
+          <!-- UNIVERSIDADE (direita) -->
+          <g id="universidade" transform="translate(835, 98)">
+            <!-- Bandeirinha -->
+            <line x1="72" y1="0" x2="72" y2="28" stroke="#4a5b6e" stroke-width="2.5" />
+            <polygon points="72,2 98,9 72,16" fill="#ff6b4a" />
+            <!-- Frontão triangular -->
+            <polygon points="10,56 72,24 134,56" fill="#eef3f8" stroke="#b9c7d6" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="72" cy="43" r="6" fill="#ffd95e" stroke="#d4a72c" stroke-width="1.5" />
+            <!-- Prédio principal -->
+            <rect x="16" y="56" width="112" height="82" fill="#f7f9fc" stroke="#b9c7d6" stroke-width="2" />
+            <!-- Colunas -->
+            <rect x="24" y="60" width="10" height="72" fill="#dce5ef" />
+            <rect x="46" y="60" width="10" height="72" fill="#dce5ef" />
+            <rect x="88" y="60" width="10" height="72" fill="#dce5ef" />
+            <rect x="110" y="60" width="10" height="72" fill="#dce5ef" />
+            <!-- Porta central -->
+            <rect x="61" y="92" width="22" height="40" rx="11" fill="#5e7894" />
+            <line x1="72" y1="92" x2="72" y2="132" stroke="#dce5ef" stroke-width="1.5" />
+            <!-- Escadaria -->
+            <rect x="44" y="136" width="56" height="6" rx="2" fill="#cfd9e3" />
+            <rect x="38" y="142" width="68" height="6" rx="2" fill="#bdc9d6" />
+            <rect x="32" y="148" width="80" height="6" rx="2" fill="#abb9c8" />
+            <!-- Legenda -->
+            <rect x="17" y="168" width="110" height="22" rx="11" fill="#ffffff" opacity="0.92" />
+            <text x="72" y="183" text-anchor="middle" font-size="13" font-weight="800" fill="#223042">Universidade</text>
+          </g>
+
+          <!-- BONEQUINHO GODINHO (posição X controlada via JS transform: translateX) -->
+          <g id="boneco" class="andando" style="transform: translateX(180px);">
+            <!-- Sombra no chão -->
+            <ellipse cx="0" cy="256" rx="20" ry="5" fill="#223042" opacity="0.22" />
+
+            <g class="corpo-quique">
+              <!-- Perna esquerda (atrás) -->
+              <g class="perna-esq">
+                <rect x="-11" y="232" width="9" height="19" rx="4.5" fill="#2f4868" />
+                <ellipse cx="-6" cy="251" rx="7" ry="4" fill="#2b2d42" />
+              </g>
+
+              <!-- Perna direita (frente) -->
+              <g class="perna-dir">
+                <rect x="3" y="232" width="9" height="19" rx="4.5" fill="#3b5b84" />
+                <ellipse cx="8" cy="251" rx="7" ry="4" fill="#2b2d42" />
+              </g>
+
+              <!-- Mochilinha nas costas (lado esquerdo, pois caminha para a direita) -->
+              <rect x="-26" y="196" width="12" height="26" rx="6" fill="#1b998b" stroke="#13776c" stroke-width="1.5" />
+
+              <!-- Braço esquerdo (atrás) -->
+              <g class="braco-esq">
+                <rect x="-19" y="196" width="8" height="20" rx="4" fill="#f7c8a4" />
+              </g>
+
+              <!-- Corpo redondinho / godinho -->
+              <ellipse cx="0" cy="212" rx="22" ry="22" fill="#ff6b4a" stroke="#e15233" stroke-width="1.8" />
+              <!-- Barriguinha clara da camisa -->
+              <ellipse cx="3" cy="215" rx="14" ry="15" fill="#ff8f6b" opacity="0.55" />
+              <!-- Cinto / calça -->
+              <path d="M-20,222 Q0,231 20,222 A21,18 0 0,1 -20,222 Z" fill="#3b5b84" />
+
+              <!-- Cabeça redonda -->
+              <circle cx="1" cy="178" r="17" fill="#ffd4b2" stroke="#eab791" stroke-width="1.5" />
+              <!-- Cabelo cheio -->
+              <g fill="#4a3123">
+                <!-- volume atrás da cabeça (nuca, lado esquerdo) -->
+                <ellipse cx="-9" cy="180" rx="9" ry="11" />
+                <!-- topo cobrindo a cabeça, com franja -->
+                <path d="M-18,182 C-22,160 -6,152 4,154 C15,153 23,162 20,175 C17,170 13,167 9,169 C7,165 2,166 -1,169 C-5,166 -10,169 -11,175 C-12,179 -15,182 -18,182 Z" />
+                <!-- topetinhos -->
+                <path d="M-4,156 C-6,149 0,147 2,153 Z" />
+                <path d="M4,154 C5,146 11,147 9,155 Z" />
+              </g>
+              <!-- Bochecha rosada -->
+              <circle cx="9" cy="182" r="3.4" fill="#ff9aa2" opacity="0.75" />
+              <!-- Olhinhos (olhando para a direita, rumo à universidade) -->
+              <circle cx="4" cy="176" r="2" fill="#223042" />
+              <circle cx="14" cy="176" r="2" fill="#223042" />
+              <!-- Óculos de grau -->
+              <g fill="none" stroke="#223042" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="4" cy="176" r="4.4" fill="#e9f6ff" fill-opacity="0.35" />
+                <circle cx="14" cy="176" r="4.4" fill="#e9f6ff" fill-opacity="0.35" />
+                <path d="M8.4,175.5 Q9,174.2 9.6,175.5" />
+                <line x1="-0.4" y1="175" x2="-9" y2="173.5" />
+              </g>
+              <!-- brilho nas lentes -->
+              <circle cx="2.3" cy="174.3" r="1" fill="#ffffff" opacity="0.8" />
+              <circle cx="12.3" cy="174.3" r="1" fill="#ffffff" opacity="0.8" />
+              <!-- Sorriso -->
+              <path d="M5,184 Q9,188 13,184" fill="none" stroke="#223042" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- Braço direito (frente) -->
+              <g class="braco-dir">
+                <rect x="6" y="198" width="8" height="20" rx="4" fill="#ffd4b2" stroke="#eab791" stroke-width="1" />
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="rodape-datas">
+        <span>Início: <strong>02/12/2026</strong></span>
+        <span id="status-simulacao"></span>
+        <span>Chegada: <strong>22/12/2026</strong></span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
