@@ -1,11 +1,23 @@
 (function () {
   "use strict";
 
-  const HORARIOS_PADRAO = [
+  const HORARIOS_MANHA = [
     { id: 1, nome: "1º Horário", inicioMin: 7 * 60 + 30, fimMin: 9 * 60 + 10 },
     { id: 2, nome: "2º Horário", inicioMin: 9 * 60 + 20, fimMin: 11 * 60 + 0 },
     { id: 3, nome: "3º Horário", inicioMin: 11 * 60 + 10, fimMin: 12 * 60 + 50 },
   ];
+
+  const HORARIOS_NOITE = [
+    { id: 11, nome: "1º Horário", inicioMin: 18 * 60 + 30, fimMin: 20 * 60 + 10 },
+    { id: 12, nome: "2º Horário", inicioMin: 20 * 60 + 20, fimMin: 22 * 60 + 0 },
+  ];
+
+  const HORARIOS_PADRAO = HORARIOS_MANHA;
+  const HORA_CORTE_NOITE = 16; // A partir das 16h usa automaticamente os 2 horários da noite
+
+  function obterHorariosAutomaticos(agora) {
+    return agora.getHours() >= HORA_CORTE_NOITE ? HORARIOS_NOITE : HORARIOS_MANHA;
+  }
 
   const TEMAS = ["prova", "espaco", "codigo"];
   const STORAGE_KEY = "prx_relogio_config_v1";
@@ -67,7 +79,7 @@
     const lista =
       Array.isArray(horarios) && horarios.length > 0
         ? horarios
-        : HORARIOS_PADRAO;
+        : obterHorariosAutomaticos(agora);
 
     const segAtual =
       agora.getHours() * 3600 +
@@ -388,7 +400,7 @@
       );
     }
 
-    function obterHorariosAtivos() {
+    function obterHorariosAtivos(agora) {
       if (state.horarioCustom) {
         return [
           {
@@ -399,7 +411,7 @@
           },
         ];
       }
-      return HORARIOS_PADRAO;
+      return obterHorariosAutomaticos(agora);
     }
 
     function persistir() {
@@ -553,7 +565,7 @@
 
     function atualizar() {
       const agora = obterAgora();
-      const horarios = obterHorariosAtivos();
+      const horarios = obterHorariosAtivos(agora);
       const estado = calcularEstado(agora, horarios);
 
       // Hora atual gigante
@@ -933,6 +945,9 @@
   if (typeof module !== "undefined") {
     module.exports = {
       HORARIOS_PADRAO,
+      HORARIOS_MANHA,
+      HORARIOS_NOITE,
+      obterHorariosAutomaticos,
       calcularEstado,
       formatarMinutosHHMM,
       formatarSegundosHMS,

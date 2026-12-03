@@ -1225,7 +1225,6 @@
       <div class="barra-wrapper">
         <div class="barra-meta">
           <span id="progresso-pct">0% concluído</span>
-          <span>A cada mudança de horário o contador reinicia automaticamente</span>
         </div>
         <div class="barra-trilho" aria-hidden="true">
           <div id="barra-progresso-fill" class="barra-fill"></div>
@@ -1266,11 +1265,11 @@
         <label class="sec-titulo">Grade de horários</label>
         <label class="radio-linha">
           <input type="radio" name="modo-grade" id="modo-auto" checked>
-          <span>Automático (07:30–09:10 • 09:20–11:00 • 11:10–12:50)</span>
+          <span>Automático — Manhã (07:30–09:10 • 09:20–11:00 • 11:10–12:50) e Noite (18:30–20:10 • 20:20–22:00)</span>
         </label>
         <label class="radio-linha">
           <input type="radio" name="modo-grade" id="modo-custom">
-          <span>Horário personalizado (ex.: tarde/noite)</span>
+          <span>Horário personalizado</span>
         </label>
         <div id="box-horario-custom" hidden>
           <div class="linha-campos">
@@ -1294,12 +1293,12 @@
           <button type="button" id="btn-parar-sim" class="ctrl-btn">Hora real</button>
         </div>
         <div class="presets-sim">
-          <button type="button" class="preset-chip" data-sim-preset="07:28:50" data-sim-vel="10">Antes (07:28)</button>
-          <button type="button" class="preset-chip" data-sim-preset="08:20:00" data-sim-vel="1">1º Horário (08:20)</button>
+          <button type="button" class="preset-chip" data-sim-preset="08:20:00" data-sim-vel="1">Manhã 1º (08:20)</button>
           <button type="button" class="preset-chip" data-sim-preset="09:06:00" data-sim-vel="1">Reta final (09:06)</button>
           <button type="button" class="preset-chip" data-sim-preset="09:15:00" data-sim-vel="1">Intervalo (09:15)</button>
-          <button type="button" class="preset-chip" data-sim-preset="09:19:50" data-sim-vel="1">Virada → 2º (09:19:50)</button>
-          <button type="button" class="preset-chip" data-sim-preset="12:00:00" data-sim-vel="1">3º Horário (12:00)</button>
+          <button type="button" class="preset-chip" data-sim-preset="09:19:50" data-sim-vel="1">Virada Manhã (09:19:50)</button>
+          <button type="button" class="preset-chip" data-sim-preset="19:15:00" data-sim-vel="1">Noite 1º (19:15)</button>
+          <button type="button" class="preset-chip" data-sim-preset="20:19:50" data-sim-vel="1">Virada Noite (20:19:50)</button>
         </div>
         <p class="atalhos-dica">
           Atalhos: <kbd>F</kbd> tela cheia • <kbd>T</kbd> trocar tema • <kbd>L</kbd> claro/escuro • <kbd>M</kbd> som.<br>
