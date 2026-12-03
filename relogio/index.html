@@ -610,6 +610,44 @@
       font-weight: 700;
       color: var(--text-muted);
       padding: 0 2px;
+      gap: 12px;
+    }
+
+    .status-sync {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.74rem, 1vw, 0.85rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
+    .status-sync::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-sync[data-sync="ok"]::before {
+      background: #10b981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+    }
+
+    .status-sync[data-sync="sincronizando"]::before {
+      background: #f59e0b;
+    }
+
+    .modal-sync-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--text-muted);
     }
 
     .barra-trilho {
@@ -1225,6 +1263,7 @@
       <div class="barra-wrapper">
         <div class="barra-meta">
           <span id="progresso-pct">0% concluído</span>
+          <span id="status-sync" class="status-sync" data-sync="sincronizando">Sincronizando hora...</span>
         </div>
         <div class="barra-trilho" aria-hidden="true">
           <div id="barra-progresso-fill" class="barra-fill"></div>
@@ -1277,6 +1316,14 @@
             <input type="time" id="custom-fim" class="campo-texto" value="15:40" aria-label="Hora de fim">
             <button type="button" id="btn-aplicar-custom" class="btn-primario">Aplicar</button>
           </div>
+        </div>
+      </div>
+
+      <div class="modal-sec">
+        <label class="sec-titulo">Sincronização do relógio</label>
+        <div class="modal-sync-row">
+          <span id="modal-sync-info">Consultando horário oficial pela internet...</span>
+          <button type="button" id="btn-ressinc" class="ctrl-btn">↻ Sincronizar agora</button>
         </div>
       </div>
 

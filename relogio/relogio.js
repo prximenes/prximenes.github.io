@@ -21,10 +21,184 @@
 
   const TEMAS = ["prova", "espaco", "codigo"];
   const STORAGE_KEY = "prx_relogio_config_v1";
+  const FUSO_HORARIO = "America/Recife";
+  const INTERVALO_RESSINC_MS = 15 * 60 * 1000; // Re-sincroniza a cada 15 min
 
   const TRILHA_INICIO_X = 128;
   const TRILHA_FIM_X = 872;
   const TRILHA_COMPRIMENTO = TRILHA_FIM_X - TRILHA_INICIO_X;
+
+  let FORMATADOR_FUSO = null;
+  try {
+    FORMATADOR_FUSO = new Intl.DateTimeFormat("en-US", {
+      timeZone: FUSO_HORARIO,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+  } catch (_) {
+    FORMATADOR_FUSO = null;
+  }
+
+  /**
+   * Converte um timestamp UTC (ms) para um objeto Date cujos campos locais
+   * (ano, mês, dia, hora, minuto, segundo) refletem o fuso America/Recife.
+   * Assim, mesmo se o PC da sala estiver com fuso errado, a hora exibida fica correta.
+   */
+  function dataNoFusoRecife(utcMs) {
+    const d = new Date(utcMs);
+    if (!FORMATADOR_FUSO) return d;
+    try {
+      const parts = FORMATADOR_FUSO.formatToParts(d);
+      const map = {};
+      for (let i = 0; i < parts.length; i++) {
+        map[parts[i].type] = Number(parts[i].value);
+      }
+      return new Date(
+        map.year,
+        map.month - 1,
+        map.day,
+        map.hour % 24,
+        map.minute,
+        map.second,
+        d.getMilliseconds()
+      );
+    } catch (_) {
+      return d;
+    }
+  }
+
+  async function buscarComTimeout(url, opcoes, timeoutMs) {
+    const controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(function () {
+          controller.abort();
+        }, timeoutMs)
+      : null;
+
+    try {
+      const cfg = Object.assign({}, opcoes || {});
+      if (controller) cfg.signal = controller.signal;
+      return await fetch(url, cfg);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Sincroniza o deslocamento (offsetMs = servidorUtcMs - Date.now()) pela internet.
+   * Prioriza o próprio servidor (mesma origem, sem CORS/bloqueio) e faz fallback
+   * para APIs públicas de hora caso esteja em localhost ou file://.
+   */
+  async function sincronizarHoraInternet() {
+    if (typeof fetch !== "function" || typeof window === "undefined") {
+      return null;
+    }
+
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    const ehLocal =
+      proto === "file:" ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1";
+
+    const tentativas = [];
+
+    // 1) Cabeçalho HTTP Date da própria origem (GitHub Pages / Fastly NTP)
+    if (!ehLocal && (proto === "https:" || proto === "http:")) {
+      tentativas.push(async function () {
+        const cacheBust = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const url = `relogio.js?_sync=${cacheBust}`;
+        const t0 = Date.now();
+        const resp = await buscarComTimeout(
+          url,
+          { method: "HEAD", cache: "no-store" },
+          4000
+        );
+        const t1 = Date.now();
+        const dateHeader = resp.headers.get("Date");
+        if (!resp.ok || !dateHeader) return null;
+
+        const serverMs = Date.parse(dateHeader);
+        if (Number.isNaN(serverMs)) return null;
+
+        const rtt = Math.max(0, t1 - t0);
+        // Header HTTP Date tem precisão de 1s (truncado); +500ms centraliza o erro médio
+        const estimadoUtc = serverMs + 500 + rtt / 2;
+        return {
+          offsetMs: Math.round(estimadoUtc - t1),
+          fonte: "servidor",
+          rttMs: rtt,
+        };
+      });
+    }
+
+    // 2) Fallback: API pública timeapi.io (UTC em ms)
+    tentativas.push(async function () {
+      const t0 = Date.now();
+      const resp = await buscarComTimeout(
+        "https://timeapi.io/api/time/current/zone?timeZone=UTC",
+        { cache: "no-store" },
+        4000
+      );
+      const t1 = Date.now();
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      if (!json || !json.dateTime) return null;
+      const iso = json.dateTime.endsWith("Z")
+        ? json.dateTime
+        : `${json.dateTime}Z`;
+      const serverMs = Date.parse(iso);
+      if (Number.isNaN(serverMs)) return null;
+      const rtt = Math.max(0, t1 - t0);
+      return {
+        offsetMs: Math.round(serverMs + rtt / 2 - t1),
+        fonte: "internet",
+        rttMs: rtt,
+      };
+    });
+
+    // 3) Fallback: API pública worldtimeapi.org (UTC)
+    tentativas.push(async function () {
+      const t0 = Date.now();
+      const resp = await buscarComTimeout(
+        "https://worldtimeapi.org/api/timezone/Etc/UTC",
+        { cache: "no-store" },
+        4000
+      );
+      const t1 = Date.now();
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      if (!json || !json.utc_datetime) return null;
+      const serverMs = Date.parse(json.utc_datetime);
+      if (Number.isNaN(serverMs)) return null;
+      const rtt = Math.max(0, t1 - t0);
+      return {
+        offsetMs: Math.round(serverMs + rtt / 2 - t1),
+        fonte: "internet",
+        rttMs: rtt,
+      };
+    });
+
+    for (let i = 0; i < tentativas.length; i++) {
+      try {
+        const res = await tentativas[i]();
+        if (res && Number.isFinite(res.offsetMs)) {
+          return res;
+        }
+      } catch (_) {
+        // Tenta próxima fonte
+      }
+    }
+
+    return null;
+  }
 
   function pad2(n) {
     return String(Math.floor(Math.max(0, n))).padStart(2, "0");
@@ -309,6 +483,9 @@
     const elAvisoSimulacao = document.getElementById("aviso-simulacao");
     const elBtnSairSimulacao = document.getElementById("btn-sair-simulacao");
     const elBannerTransicao = document.getElementById("banner-transicao");
+    const elStatusSync = document.getElementById("status-sync");
+    const elModalSyncInfo = document.getElementById("modal-sync-info");
+    const btnRessinc = document.getElementById("btn-ressinc");
 
     // Botões barra superior
     const btnTema = document.getElementById("btn-tema");
@@ -357,6 +534,9 @@
         "Avaliação em Andamento",
       horarioCustom: salvo.horarioCustom || null, // { inicioMin, fimMin } ou null
       simulacao: null, // { baseSimMs, baseRealMs, velocidade }
+      syncOffsetMs: 0,
+      syncStatus: "sincronizando", // "sincronizando" | "ok" | "local"
+      syncFonte: null,
       ultimaChaveEvento: null,
       ultimoAvisoMin: null,
       ultimaListaSlotsKey: "",
@@ -393,11 +573,67 @@
     }
 
     function obterAgora() {
-      if (!state.simulacao) return new Date();
-      const deltaReal = Date.now() - state.simulacao.baseRealMs;
-      return new Date(
-        state.simulacao.baseSimMs + deltaReal * state.simulacao.velocidade
-      );
+      if (state.simulacao) {
+        const deltaReal = Date.now() - state.simulacao.baseRealMs;
+        return new Date(
+          state.simulacao.baseSimMs + deltaReal * state.simulacao.velocidade
+        );
+      }
+      return dataNoFusoRecife(Date.now() + state.syncOffsetMs);
+    }
+
+    function formatarDesvioSync(offsetMs) {
+      const seg = offsetMs / 1000;
+      const abs = Math.abs(seg);
+      if (abs < 1) return "relógio da máquina em dia";
+      const sinal = seg > 0 ? "+" : "-";
+      if (abs < 60) return `ajuste ${sinal}${abs.toFixed(1)}s`;
+      const min = Math.round(abs / 60);
+      return `ajuste ${sinal}${min} min`;
+    }
+
+    function atualizarIndicadorSync() {
+      let textoCurto = "Sincronizando hora...";
+      let textoDetalhe = "Consultando horário oficial pela internet...";
+      let estadoAttr = "sincronizando";
+
+      if (state.syncStatus === "ok") {
+        const desvio = formatarDesvioSync(state.syncOffsetMs);
+        textoCurto = "Hora sincronizada (Recife)";
+        textoDetalhe = `Sincronizado via ${state.syncFonte} • Fuso ${FUSO_HORARIO} (${desvio})`;
+        estadoAttr = "ok";
+      } else if (state.syncStatus === "local") {
+        textoCurto = "Hora local (offline)";
+        textoDetalhe =
+          "Sem conexão para sincronizar — usando o relógio da máquina (fuso America/Recife).";
+        estadoAttr = "local";
+      }
+
+      if (elStatusSync) {
+        elStatusSync.textContent = textoCurto;
+        elStatusSync.title = textoDetalhe;
+        elStatusSync.setAttribute("data-sync", estadoAttr);
+      }
+      if (elModalSyncInfo) {
+        elModalSyncInfo.textContent = textoDetalhe;
+      }
+    }
+
+    async function executarSincronizacao() {
+      state.syncStatus = "sincronizando";
+      atualizarIndicadorSync();
+
+      const res = await sincronizarHoraInternet();
+      if (res) {
+        state.syncOffsetMs = res.offsetMs;
+        state.syncStatus = "ok";
+        state.syncFonte = res.fonte;
+      } else {
+        state.syncStatus = "local";
+        state.syncFonte = null;
+      }
+      atualizarIndicadorSync();
+      atualizar();
     }
 
     function obterHorariosAtivos(agora) {
@@ -795,6 +1031,7 @@
     btnAjustes?.addEventListener("click", abrirModal);
     btnFecharModal?.addEventListener("click", fecharModal);
     elBtnSairSimulacao?.addEventListener("click", pararSimulacao);
+    btnRessinc?.addEventListener("click", executarSincronizacao);
 
     modal?.addEventListener("click", function (ev) {
       if (ev.target === modal) fecharModal();
@@ -927,15 +1164,19 @@
     }
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && !wakeLock) {
-        manterTelaAtiva();
+      if (document.visibilityState === "visible") {
+        if (!wakeLock) manterTelaAtiva();
+        executarSincronizacao();
       }
     });
 
     manterTelaAtiva();
     aplicarPreferenciasVisuais();
+    atualizarIndicadorSync();
     atualizar();
+    executarSincronizacao();
     setInterval(atualizar, 250);
+    setInterval(executarSincronizacao, INTERVALO_RESSINC_MS);
   }
 
   if (typeof document !== "undefined") {
@@ -947,7 +1188,10 @@
       HORARIOS_PADRAO,
       HORARIOS_MANHA,
       HORARIOS_NOITE,
+      FUSO_HORARIO,
       obterHorariosAutomaticos,
+      dataNoFusoRecife,
+      sincronizarHoraInternet,
       calcularEstado,
       formatarMinutosHHMM,
       formatarSegundosHMS,
