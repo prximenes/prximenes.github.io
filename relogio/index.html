@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="prova" data-modo="escuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relógio de Prova</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="relogio.js" defer></script>
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+      /* Paleta Escura (ideal para projetor em sala com luz reduzida) */
+      --bg-1: #0b1120;
+      --bg-2: #111b33;
+      --surface: rgba(18, 28, 50, 0.78);
+      --surface-strong: rgba(24, 37, 66, 0.94);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-soft: #cbd5e1;
+
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-glow: rgba(56, 189, 248, 0.35);
+
+      --stage-bg: #0f172a;
+      --stage-grid: rgba(148, 163, 184, 0.08);
+      --track-bg: rgba(148, 163, 184, 0.22);
+      --pill-bg: rgba(15, 23, 42, 0.72);
+      --shadow: 0 24px 60px rgba(2, 6, 23, 0.55);
+    }
+
+    /* Modo Claro (ideal para sala bem iluminada / projetor mais fraco) */
+    html[data-modo="claro"] {
+      --bg-1: #eef4fb;
+      --bg-2: #f8fafc;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-strong: #ffffff;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #334155;
+
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --accent-glow: rgba(2, 132, 199, 0.25);
+
+      --stage-bg: #f1f6fd;
+      --stage-grid: rgba(15, 23, 42, 0.06);
+      --track-bg: rgba(15, 23, 42, 0.13);
+      --pill-bg: rgba(255, 255, 255, 0.92);
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.09);
+    }
+
+    /* Cores por tema visual */
+    html[data-tema="espaco"] {
+      --accent: #a78bfa;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --accent-glow: rgba(167, 139, 250, 0.38);
+      --stage-bg: #0c1026;
+    }
+    html[data-tema="espaco"][data-modo="claro"] {
+      --accent: #6d28d9;
+      --accent-2: #0284c7;
+      --stage-bg: #1e1b4b;
+    }
+
+    html[data-tema="codigo"] {
+      --accent: #34d399;
+      --accent-2: #22d3ee;
+      --accent-soft: rgba(52, 211, 153, 0.14);
+      --accent-glow: rgba(52, 211, 153, 0.35);
+    }
+    html[data-tema="codigo"][data-modo="claro"] {
+      --accent: #059669;
+      --accent-2: #0891b2;
+      --stage-bg: #ecfdf5;
+    }
+
+    /* Cores dinâmicas por fase de urgência da prova */
+    body[data-urgencia="atencao"] {
+      --accent: #f59e0b;
+      --accent-2: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --accent-glow: rgba(245, 158, 11, 0.38);
+    }
+
+    body[data-urgencia="urgente"] {
+      --accent: #f43f5e;
+      --accent-2: #fb7185;
+      --accent-soft: rgba(244, 63, 94, 0.17);
+      --accent-glow: rgba(244, 63, 94, 0.45);
+    }
+
+    body[data-urgencia="intervalo"] {
+      --accent: #10b981;
+      --accent-2: #34d399;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --accent-glow: rgba(16, 185, 129, 0.34);
+    }
+
+    body[data-urgencia="encerrado"] {
+      --accent: #14b8a6;
+      --accent-2: #2dd4bf;
+      --accent-soft: rgba(20, 184, 166, 0.16);
+      --accent-glow: rgba(20, 184, 166, 0.34);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 12%, var(--accent-soft), transparent 45%),
+        radial-gradient(circle at 82% 88%, var(--accent-soft), transparent 48%),
+        linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 100%);
+      transition: background 0.5s ease, color 0.35s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(10px, 1.4vh, 18px) clamp(14px, 2.4vw, 32px);
+      gap: clamp(8px, 1.2vh, 14px);
+      overflow-x: hidden;
+    }
+
+    /* Barra superior discreta */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: clamp(0.76rem, 1.1vw, 0.9rem);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulsar-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulsar-dot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.55; }
+    }
+
+    .titulo-prova {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.45vw, 1.22rem);
+      font-weight: 700;
+      color: var(--text-soft);
+      cursor: pointer;
+      padding: 3px 9px;
+      border-radius: 10px;
+      border: 1px dashed transparent;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .titulo-prova:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-soft);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Aviso de simulação */
+    .aviso-simulacao {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    html[data-modo="claro"] .aviso-simulacao {
+      color: #b45309;
+    }
+
+    .aviso-simulacao button {
+      border: none;
+      background: rgba(245, 158, 11, 0.25);
+      color: inherit;
+      font-weight: 800;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Banner flutuante de transição de horário */
+    .banner-transicao {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-260%);
+      opacity: 0;
+      visibility: hidden;
+      background: var(--surface-strong);
+      border: 2px solid var(--accent);
+      color: var(--text);
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), 0 0 24px var(--accent-glow);
+      z-index: 40;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0.3s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .banner-transicao.visivel {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Área principal centralizada */
+    .palco {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .painel-principal {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      padding: clamp(12px, 2vh, 26px) clamp(16px, 2.6vw, 36px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.6vh, 20px);
+    }
+
+    /* Relógio gigante */
+    .bloco-relogio {
+      text-align: center;
+    }
+
+    .data-hoje {
+      font-size: clamp(0.82rem, 1.25vw, 1.02rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 0 0 2px;
+      letter-spacing: 0.03em;
+    }
+
+    .hora-gigante {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+      color: var(--text);
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      text-shadow: 0 6px 36px var(--accent-glow);
+    }
+
+    .hora-hm {
+      font-size: clamp(3.6rem, 12vh, 9.6rem);
+    }
+
+    .hora-seg {
+      font-size: clamp(1.7rem, 5.2vh, 4.2rem);
+      color: var(--accent);
+      opacity: 0.92;
+      margin-left: 4px;
+    }
+
+    .subtitulo-status {
+      margin: 5px 0 0;
+      font-size: clamp(0.9rem, 1.5vh, 1.2rem);
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    body[data-urgencia="urgente"] .subtitulo-status {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Cards de Início, Tempo Restante e Fim */
+    .grade-metricas {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr;
+      gap: clamp(10px, 1.4vw, 18px);
+      align-items: stretch;
+    }
+
+    .metrica-card {
+      background: var(--pill-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: clamp(8px, 1.2vh, 14px) clamp(12px, 1.6vw, 20px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .metrica-card.destaque {
+      border-color: var(--accent);
+      background: linear-gradient(145deg, var(--accent-soft), var(--pill-bg));
+      box-shadow: 0 0 28px var(--accent-soft);
+    }
+
+    body[data-urgencia="urgente"] .metrica-card.destaque {
+      animation: pulso-suave 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulso-suave {
+      0%, 100% { box-shadow: 0 0 18px var(--accent-soft); }
+      50% { box-shadow: 0 0 38px var(--accent-glow); }
+    }
+
+    .metrica-rotulo {
+      font-size: clamp(0.72rem, 1.1vh, 0.88rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .metrica-valor {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: clamp(1.45rem, 3.8vh, 3rem);
+      line-height: 1.06;
+      color: var(--text);
+    }
+
+    .metrica-card.destaque .metrica-valor {
+      color: var(--accent);
+    }
+
+    /* Palco temático SVG */
+    .cena-container {
+      background: var(--stage-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    svg#cena-tematica {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 25vh;
+    }
+
+    /* Exibição condicional dos elementos de cada tema no SVG */
+    .tema-el {
+      display: none;
+    }
+
+    html[data-tema="prova"] .tema-prova {
+      display: inline;
+    }
+
+    html[data-tema="espaco"] .tema-espaco {
+      display: inline;
+    }
+
+    html[data-tema="codigo"] .tema-codigo {
+      display: inline;
+    }
+
+    /* Durante intervalo, substitui o viajante pelo cafezinho */
+    #viajante .viajante-intervalo {
+      display: none;
+    }
+
+    #viajante.intervalo .viajante-ativo {
+      display: none;
+    }
+
+    #viajante.intervalo .viajante-intervalo {
+      display: inline;
+    }
+
+    /* Gotinhas de urgência no lápis/foguete/bot */
+    #viajante .alerta-urgencia {
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #viajante.urgente .alerta-urgencia {
+      opacity: 1;
+    }
+
+    /* Movimento suave do viajante ao longo da trilha */
+    #viajante {
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #viajante.movendo .lapis-anim {
+      transform-box: fill-box;
+      transform-origin: 15% 88%;
+      animation: escrever-lapis 1.3s ease-in-out infinite alternate;
+    }
+
+    @keyframes escrever-lapis {
+      0% { transform: rotate(-6deg) translateY(0px); }
+      50% { transform: rotate(3deg) translateY(-3px); }
+      100% { transform: rotate(-4deg) translateY(0px); }
+    }
+
+    #viajante.movendo .foguete-anim {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: flutuar-foguete 1.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes flutuar-foguete {
+      from { transform: translateY(-2.5px) rotate(-1.5deg); }
+      to { transform: translateY(2.5px) rotate(1.5deg); }
+    }
+
+    #viajante.movendo .chama-foguete {
+      transform-box: fill-box;
+      transform-origin: 100% 50%;
+      animation: chama 0.24s ease-in-out infinite alternate;
+    }
+
+    @keyframes chama {
+      from { transform: scaleX(0.84); opacity: 0.85; }
+      to { transform: scaleX(1.18); opacity: 1; }
+    }
+
+    #viajante.movendo .bot-anim {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: andar-bot 0.55s ease-in-out infinite alternate;
+    }
+
+    @keyframes andar-bot {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-4px); }
+    }
+
+    .vapor-cafe {
+      animation: subir-vapor 2.2s ease-in-out infinite;
+    }
+
+    @keyframes subir-vapor {
+      0% { transform: translateY(3px); opacity: 0.2; }
+      50% { transform: translateY(-3px); opacity: 0.9; }
+      100% { transform: translateY(-7px); opacity: 0.15; }
+    }
+
+    .estrela-pisca {
+      animation: piscar 3.5s ease-in-out infinite alternate;
+    }
+
+    .estrela-pisca-2 {
+      animation: piscar 4.8s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes piscar {
+      from { opacity: 0.22; }
+      to { opacity: 0.95; }
+    }
+
+    .marca-ponto {
+      fill: var(--stage-bg);
+      stroke: var(--border-strong);
+      stroke-width: 2;
+      transition: fill 0.3s ease, stroke 0.3s ease;
+    }
+
+    .marca-ponto.passado {
+      fill: var(--accent);
+      stroke: var(--accent);
+    }
+
+    .svg-tempo-pill {
+      fill: var(--pill-bg);
+      stroke: var(--border-strong);
+      stroke-width: 1.5;
+    }
+
+    .svg-tempo-texto {
+      fill: var(--text);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .svg-sub-texto {
+      fill: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* Barra de progresso linear + porcentagem */
+    .barra-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .barra-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(0.8rem, 1.15vw, 0.96rem);
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    .barra-trilho {
+      width: 100%;
+      height: clamp(10px, 1.4vh, 14px);
+      background: var(--track-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .barra-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-2) 0%, var(--accent) 100%);
+      box-shadow: 0 0 18px var(--accent-glow);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Rodapé com os 3 horários da manhã */
+    .rodape-horarios {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lista-horarios {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .slot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      font-size: clamp(0.82rem, 1.15vw, 0.98rem);
+      font-weight: 700;
+      transition: all 0.3s ease;
+    }
+
+    .slot-pill .slot-hora {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      opacity: 0.9;
+    }
+
+    .slot-pill.slot-ativo {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      box-shadow: 0 0 22px var(--accent-soft);
+    }
+
+    .slot-pill.slot-ativo .slot-icone {
+      color: var(--accent);
+    }
+
+    .slot-pill.slot-concluido {
+      opacity: 0.62;
+    }
+
+    .slot-pill.slot-concluido .slot-icone {
+      color: #10b981;
+    }
+
+    .slot-pill.slot-proximo {
+      border-style: dashed;
+      border-color: var(--accent);
+      color: var(--text-soft);
+    }
+
+    /* Modal de Ajustes */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-overlay[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface-strong);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.45);
+      color: var(--text);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .modal-sec {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-sec:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .modal-sec label.sec-titulo {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .campo-texto,
+    .campo-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-1);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .temas-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tema-btn {
+      padding: 9px 8px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-1);
+      color: var(--text-soft);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .tema-btn.ativo {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    .radio-linha {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .linha-campos {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .linha-campos .campo-texto,
+    .linha-campos .campo-select {
+      flex: 1;
+      min-width: 110px;
+    }
+
+    .btn-primario {
+      border: none;
+      background: var(--accent);
+      color: #0b1120;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    html[data-modo="claro"] .btn-primario {
+      color: #ffffff;
+    }
+
+    .presets-sim {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-1);
+      color: var(--text-soft);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .atalhos-dica {
+      margin: 10px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .atalhos-dica kbd {
+      font-family: var(--font-mono);
+      background: var(--bg-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 760px) {
+      .grade-metricas {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrica-card.destaque {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .topbar {
+        justify-content: center;
+      }
+      .topbar-left,
+      .topbar-actions {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body data-urgencia="normal" data-modo-estado="em_andamento">
+
+  <div id="banner-transicao" class="banner-transicao" role="status" aria-live="polite"></div>
+
+  <!-- Barra Superior -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div id="badge-status" class="badge-status" data-estado="em_andamento">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <span id="badge-texto">1º Horário • Em andamento</span>
+      </div>
+      <h1 id="titulo-prova" class="titulo-prova" title="Clique para editar o título da prova">Avaliação em Andamento</h1>
+      <div id="aviso-simulacao" class="aviso-simulacao" hidden>
+        <span class="sim-info">Simulação ativa</span>
+        <button type="button" id="btn-sair-simulacao">Voltar à hora real</button>
+      </div>
+    </div>
+
+    <div class="topbar-actions" aria-label="Controles do projetor">
+      <button type="button" id="btn-tema" class="ctrl-btn" title="Alternar tema visual (tecla T)">✏️ Prova</button>
+      <button type="button" id="btn-modo-cor" class="ctrl-btn" title="Alternar modo claro/escuro (tecla L)">☀️ Claro</button>
+      <button type="button" id="btn-som" class="ctrl-btn" aria-pressed="false" title="Ativar/desativar sinal sonoro suave (tecla M)">🔇 Mudo</button>
+      <button type="button" id="btn-tela-cheia" class="ctrl-btn" title="Modo tela cheia para projetor (tecla F)">⛶ Tela cheia</button>
+      <button type="button" id="btn-ajustes" class="ctrl-btn" title="Ajustes, horário personalizado e prévia">⚙ Ajustes</button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="palco">
+    <section class="painel-principal" aria-label="Relógio e progresso da prova">
+
+      <!-- Relógio Gigante -->
+      <div class="bloco-relogio">
+        <p id="data-hoje" class="data-hoje">Quinta-feira, 03 de dezembro</p>
+        <p class="hora-gigante" aria-live="off">
+          <span id="hora-hm" class="hora-hm">00:00</span><span id="hora-seg" class="hora-seg">:00</span>
+        </p>
+        <p id="subtitulo-status" class="subtitulo-status">Bom foco e ótima prova!</p>
+      </div>
+
+      <!-- Início / Tempo Restante / Fim -->
+      <div class="grade-metricas">
+        <div class="metrica-card">
+          <span class="metrica-rotulo">Início</span>
+          <span id="valor-inicio" class="metrica-valor">07:30</span>
+        </div>
+        <div class="metrica-card destaque">
+          <span id="rotulo-restante" class="metrica-rotulo">Tempo restante</span>
+          <span id="valor-restante" class="metrica-valor">01h 40m 00s</span>
+        </div>
+        <div class="metrica-card">
+          <span class="metrica-rotulo">Fim</span>
+          <span id="valor-fim" class="metrica-valor">09:10</span>
+        </div>
+      </div>
+
+      <!-- Palco Temático Animado (Início -> Fim) -->
+      <div class="cena-container">
+        <svg id="cena-tematica" viewBox="0 0 1000 205" role="img" aria-label="Progresso visual da prova do horário de início até o horário de término">
+          <defs>
+            <linearGradient id="grad-trilha" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="var(--accent-2)" />
+              <stop offset="100%" stop-color="var(--accent)" />
+            </linearGradient>
+            <linearGradient id="grad-espaco" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#090d1f" />
+              <stop offset="55%" stop-color="#141838" />
+              <stop offset="100%" stop-color="#0b132b" />
+            </linearGradient>
+            <filter id="brilho-trilha" x="-10%" y="-120%" width="120%" height="340%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- ===== FUNDO TEMA 1: PROVA (Folha pautada / mesa de prova) ===== -->
+          <g class="tema-el tema-prova">
+            <g stroke="var(--stage-grid)" stroke-width="1">
+              <line x1="0" y1="32" x2="1000" y2="32" />
+              <line x1="0" y1="62" x2="1000" y2="62" />
+              <line x1="0" y1="92" x2="1000" y2="92" />
+              <line x1="0" y1="122" x2="1000" y2="122" />
+              <line x1="0" y1="152" x2="1000" y2="152" />
+              <line x1="0" y1="182" x2="1000" y2="182" />
+              <!-- Margem vertical sutil de caderno -->
+              <line x1="128" y1="0" x2="128" y2="205" stroke="var(--accent)" opacity="0.22" stroke-dasharray="4 4" />
+              <line x1="872" y1="0" x2="872" y2="205" stroke="var(--accent)" opacity="0.22" stroke-dasharray="4 4" />
+            </g>
+            <!-- Rabiscos / fórmulas sutis no fundo -->
+            <g fill="var(--text-muted)" opacity="0.14" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">
+              <text x="175" y="45">O(n log n)</text>
+              <text x="455" y="39">∑ f(x) · Δt</text>
+              <text x="715" y="47">P ⊆ NP ?</text>
+            </g>
+          </g>
+
+          <!-- ===== FUNDO TEMA 2: ESPAÇO ===== -->
+          <g class="tema-el tema-espaco">
+            <rect x="0" y="0" width="1000" height="205" fill="url(#grad-espaco)" opacity="0.72" />
+            <!-- Estrelas suaves -->
+            <g fill="#ffffff">
+              <circle class="estrela-pisca" cx="170" cy="34" r="1.8" />
+              <circle class="estrela-pisca-2" cx="245" cy="64" r="1.3" />
+              <circle class="estrela-pisca" cx="320" cy="26" r="2.1" />
+              <circle class="estrela-pisca-2" cx="410" cy="54" r="1.4" />
+              <circle class="estrela-pisca" cx="505" cy="28" r="2.2" />
+              <circle class="estrela-pisca-2" cx="590" cy="60" r="1.5" />
+              <circle class="estrela-pisca" cx="680" cy="32" r="1.9" />
+              <circle class="estrela-pisca-2" cx="765" cy="52" r="1.4" />
+              <circle class="estrela-pisca" cx="835" cy="28" r="2.0" />
+              <circle class="estrela-pisca-2" cx="290" cy="108" r="1.2" />
+              <circle class="estrela-pisca" cx="640" cy="98" r="1.3" />
+              <circle class="estrela-pisca-2" cx="475" cy="92" r="1.1" />
+            </g>
+            <!-- Órbita pontilhada decorativa -->
+            <path d="M128,140 Q500,52 872,140" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="5 8" opacity="0.22" />
+          </g>
+
+          <!-- ===== FUNDO TEMA 3: CÓDIGO ===== -->
+          <g class="tema-el tema-codigo">
+            <g stroke="var(--accent)" stroke-width="1" opacity="0.12">
+              <path d="M150,24 H310 L330,44 H540" fill="none" />
+              <path d="M620,30 H760 L780,50 H855" fill="none" />
+              <path d="M180,180 H360 L380,165 H490" fill="none" />
+              <circle cx="310" cy="24" r="3" fill="var(--accent)" />
+              <circle cx="540" cy="44" r="3" fill="var(--accent)" />
+              <circle cx="760" cy="30" r="3" fill="var(--accent)" />
+              <circle cx="490" cy="165" r="3" fill="var(--accent)" />
+            </g>
+            <g fill="var(--accent)" opacity="0.16" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">
+              <text x="165" y="42">while (tempo &gt; 0) { resolver(); }</text>
+              <text x="645" y="45">// sem consultar o colega :)</text>
+            </g>
+          </g>
+
+          <!-- ===== TRILHA DE PROGRESSO (x=128 até x=872, y=140) ===== -->
+          <rect x="128" y="135" width="744" height="10" rx="5" fill="var(--track-bg)" />
+          <rect id="trilha-progresso" x="128" y="135" width="0" height="10" rx="5" fill="url(#grad-trilha)" filter="url(#brilho-trilha)" />
+          <!-- Marquinhas a cada 10 min -->
+          <g id="marcas-trilha"></g>
+
+          <!-- ===== MARCO ESQUERDO (INÍCIO, centro x=66) ===== -->
+          <g transform="translate(66, 0)">
+            <!-- Tema Prova: Folha de prova -->
+            <g class="tema-el tema-prova" transform="translate(0, 102)">
+              <rect x="-24" y="-32" width="48" height="60" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+              <rect x="-12" y="-37" width="24" height="10" rx="4" fill="#64748b" />
+              <line x1="-15" y1="-12" x2="15" y2="-12" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+              <line x1="-15" y1="-1" x2="15" y2="-1" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+              <line x1="-15" y1="10" x2="8" y2="10" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+              <circle cx="12" cy="18" r="6" fill="var(--accent)" />
+              <polygon points="10,15 16,18 10,21" fill="#ffffff" />
+            </g>
+
+            <!-- Tema Espaço: Planeta Terra -->
+            <g class="tema-el tema-espaco" transform="translate(0, 102)">
+              <circle cx="0" cy="0" r="30" fill="#2563eb" stroke="#60a5fa" stroke-width="2.5" />
+              <circle cx="0" cy="0" r="35" fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.3" />
+              <path d="M-16,-14 Q-6,-22 5,-10 Q14,-4 4,8 Q-8,12 -14,2 Z" fill="#22c55e" opacity="0.92" />
+              <path d="M8,6 Q20,2 22,14 Q14,22 4,18 Z" fill="#22c55e" opacity="0.9" />
+              <path d="M-20,10 Q-12,16 -4,24 Q-18,22 -22,12 Z" fill="#4ade80" opacity="0.7" />
+              <ellipse cx="-8" cy="-12" rx="10" ry="4" fill="#ffffff" opacity="0.22" transform="rotate(-20 -8 -12)" />
+            </g>
+
+            <!-- Tema Código: Bloco main() -->
+            <g class="tema-el tema-codigo" transform="translate(0, 102)">
+              <rect x="-32" y="-26" width="64" height="52" rx="10" fill="#0f172a" stroke="var(--accent)" stroke-width="2.2" />
+              <circle cx="-20" cy="-16" r="3" fill="#f43f5e" />
+              <circle cx="-10" cy="-16" r="3" fill="#f59e0b" />
+              <circle cx="0" cy="-16" r="3" fill="#10b981" />
+              <text x="0" y="9" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="14" font-weight="800">&gt;_</text>
+            </g>
+
+            <!-- Etiqueta de horário início -->
+            <rect class="svg-tempo-pill" x="-42" y="154" width="84" height="27" rx="13.5" />
+            <text id="svg-label-inicio" class="svg-tempo-texto" x="0" y="173" text-anchor="middle">07:30</text>
+            <text id="svg-sub-inicio" class="svg-sub-texto" x="0" y="196" text-anchor="middle">Início da prova</text>
+          </g>
+
+          <!-- ===== MARCO DIREITO (FIM, centro x=934) ===== -->
+          <g transform="translate(934, 0)">
+            <!-- Tema Prova: Entrega / Check -->
+            <g class="tema-el tema-prova" transform="translate(0, 102)">
+              <!-- Bandeja de entrega -->
+              <path d="M-28,6 L-22,28 L22,28 L28,6 Z" fill="#334155" stroke="#64748b" stroke-width="2" stroke-linejoin="round" />
+              <!-- Folha preenchida entrando -->
+              <rect x="-18" y="-26" width="36" height="36" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+              <line x1="-10" y1="-16" x2="10" y2="-16" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="-10" y1="-8" x2="6" y2="-8" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
+              <!-- Selo verde de conclusão -->
+              <circle cx="18" cy="-22" r="12" fill="#10b981" stroke="#ffffff" stroke-width="2" />
+              <path d="M13,-22 L17,-18 L24,-26" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <!-- Tema Espaço: Lua com bandeira -->
+            <g class="tema-el tema-espaco" transform="translate(0, 102)">
+              <!-- Bandeirinha -->
+              <line x1="0" y1="-44" x2="0" y2="-24" stroke="#e2e8f0" stroke-width="2.2" />
+              <polygon points="0,-43 20,-37 0,-31" fill="var(--accent)" />
+              <!-- Lua -->
+              <circle cx="0" cy="2" r="28" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2" />
+              <circle cx="-10" cy="-6" r="6" fill="#94a3b8" opacity="0.55" />
+              <circle cx="10" cy="8" r="7.5" fill="#94a3b8" opacity="0.45" />
+              <circle cx="-4" cy="14" r="4" fill="#94a3b8" opacity="0.5" />
+              <circle cx="9" cy="-10" r="3.5" fill="#94a3b8" opacity="0.4" />
+            </g>
+
+            <!-- Tema Código: Deploy / return 0 -->
+            <g class="tema-el tema-codigo" transform="translate(0, 102)">
+              <rect x="-32" y="-26" width="64" height="52" rx="10" fill="#0f172a" stroke="#10b981" stroke-width="2.2" />
+              <circle cx="0" cy="0" r="15" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" stroke-width="2" />
+              <path d="M-7,0 L-2,5 L8,-6" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <!-- Etiqueta de horário fim -->
+            <rect class="svg-tempo-pill" x="-42" y="154" width="84" height="27" rx="13.5" />
+            <text id="svg-label-fim" class="svg-tempo-texto" x="0" y="173" text-anchor="middle">09:10</text>
+            <text id="svg-sub-fim" class="svg-sub-texto" x="0" y="196" text-anchor="middle">Entrega</text>
+          </g>
+
+          <!-- ===== VIAJANTE ANIMADO (posicionado em X via JS) ===== -->
+          <g id="viajante" class="movendo" style="transform: translateX(128px);">
+            <!-- Sombra sobre a trilha -->
+            <ellipse cx="0" cy="139" rx="16" ry="3.5" fill="#000000" opacity="0.22" />
+
+            <!-- VIAJANTE ATIVO (muda conforme o tema) -->
+            <g class="viajante-ativo">
+
+              <!-- 1) LÁPIS ESCREVENDO (Tema Prova) -->
+              <g class="tema-el tema-prova" transform="translate(0, 134)">
+                <g class="lapis-anim">
+                  <!-- Corpo inclinado do lápis com a ponta encostando em (0,0) -->
+                  <g transform="rotate(-42)">
+                    <!-- Madeira da ponta -->
+                    <polygon points="0,0 15,-9 15,9" fill="#fde68a" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round" />
+                    <!-- Grafite -->
+                    <polygon points="0,0 6,-3.6 6,3.6" fill="#1e293b" />
+                    <!-- Corpo amarelo -->
+                    <rect x="15" y="-9" width="48" height="18" fill="#facc15" stroke="#ca8a04" stroke-width="1.5" />
+                    <line x1="15" y1="-3" x2="63" y2="-3" stroke="#eab308" stroke-width="1.6" />
+                    <line x1="15" y1="3" x2="63" y2="3" stroke="#eab308" stroke-width="1.6" />
+                    <!-- Virola metálica -->
+                    <rect x="63" y="-9" width="9" height="18" fill="#cbd5e1" stroke="#64748b" stroke-width="1.3" />
+                    <!-- Borracha rosa -->
+                    <rect x="72" y="-9" width="12" height="18" rx="4" fill="#fb7185" stroke="#e11d48" stroke-width="1.3" />
+                  </g>
+                  <!-- Gotinhas de alerta nos últimos 5 min -->
+                  <g class="alerta-urgencia" fill="#38bdf8">
+                    <path d="M16,-60 Q22,-51 16,-47 Q10,-51 16,-60 Z" />
+                    <path d="M30,-50 Q35,-43 30,-40 Q25,-43 30,-50 Z" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- 2) FOGUETE (Tema Espaço) -->
+              <g class="tema-el tema-espaco" transform="translate(0, 102)">
+                <g class="foguete-anim">
+                  <!-- Chama traseira -->
+                  <g class="chama-foguete">
+                    <path d="M-24,0 L-46,-9 L-38,0 L-46,9 Z" fill="#f97316" />
+                    <path d="M-24,0 L-38,-5 L-32,0 L-38,5 Z" fill="#fde047" />
+                  </g>
+                  <!-- Aletas -->
+                  <path d="M-22,-10 L-33,-22 L-12,-12 Z" fill="#f43f5e" />
+                  <path d="M-22,10 L-33,22 L-12,12 Z" fill="#f43f5e" />
+                  <!-- Corpo do foguete -->
+                  <path d="M-24,-12 C-4,-15 15,-12 30,0 C15,12 -4,15 -24,12 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" />
+                  <!-- Nariz colorido -->
+                  <path d="M13,-9 C19,-6.8 25,-3.8 30,0 C25,3.8 19,6.8 13,9 Z" fill="var(--accent)" />
+                  <!-- Janelinha -->
+                  <circle cx="-1" cy="0" r="6.5" fill="#38bdf8" stroke="#1e293b" stroke-width="2" />
+                  <circle cx="-3" cy="-2" r="2" fill="#ffffff" opacity="0.85" />
+                </g>
+              </g>
+
+              <!-- 3) ROBÔ DE COMPUTAÇÃO (Tema Código) -->
+              <g class="tema-el tema-codigo" transform="translate(0, 134)">
+                <g class="bot-anim">
+                  <!-- Perninhas -->
+                  <rect x="-11" y="-13" width="7.5" height="13" rx="3" fill="#64748b" />
+                  <rect x="4" y="-13" width="7.5" height="13" rx="3" fill="#64748b" />
+                  <!-- Corpo -->
+                  <rect x="-19" y="-39" width="38" height="28" rx="6" fill="#1e293b" stroke="var(--accent)" stroke-width="2.2" />
+                  <!-- Peito LED -->
+                  <rect x="-11" y="-30" width="22" height="9" rx="3" fill="var(--accent)" opacity="0.28" />
+                  <circle cx="-4.5" cy="-25.5" r="2.4" fill="var(--accent)" />
+                  <circle cx="4.5" cy="-25.5" r="2.4" fill="#38bdf8" />
+                  <!-- Cabeça -->
+                  <rect x="-16" y="-62" width="32" height="21" rx="5.5" fill="#334155" stroke="var(--accent)" stroke-width="2.2" />
+                  <!-- Visor olhando para a direita -->
+                  <rect x="-9" y="-57" width="22" height="11" rx="3" fill="#0f172a" />
+                  <circle cx="0" cy="-51.5" r="2.7" fill="var(--accent)" />
+                  <circle cx="8.5" cy="-51.5" r="2.7" fill="var(--accent)" />
+                  <!-- Antena -->
+                  <line x1="0" y1="-62" x2="0" y2="-72" stroke="#94a3b8" stroke-width="2.2" />
+                  <circle cx="0" cy="-74" r="3.8" fill="var(--accent)" />
+                </g>
+              </g>
+
+            </g>
+
+            <!-- VIAJANTE DO INTERVALO (Cafezinho relaxante em qualquer tema!) -->
+            <g class="viajante-intervalo" transform="translate(0, 132)">
+              <!-- Vapor -->
+              <g class="vapor-cafe" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round">
+                <path d="M-7,-38 Q-11,-45 -7,-52" />
+                <path d="M1,-40 Q-3,-47 1,-54" />
+                <path d="M9,-38 Q5,-45 9,-52" />
+              </g>
+              <!-- Alça da xícara -->
+              <path d="M15,-24 C25,-24 25,-10 15,-10" fill="none" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" />
+              <!-- Xícara -->
+              <path d="M-16,-30 H16 V-11 C16,-3 9,0 0,0 C-9,0 -16,-3 -16,-11 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8" />
+              <!-- Café -->
+              <ellipse cx="0" cy="-30" rx="15" ry="4" fill="#78350f" />
+              <!-- Sorrisinho na caneca -->
+              <circle cx="-5" cy="-16" r="1.7" fill="#334155" />
+              <circle cx="5" cy="-16" r="1.7" fill="#334155" />
+              <path d="M-4,-11 Q0,-7 4,-11" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Barra linear nítida para leitura rápida -->
+      <div class="barra-wrapper">
+        <div class="barra-meta">
+          <span id="progresso-pct">0% concluído</span>
+          <span>A cada mudança de horário o contador reinicia automaticamente</span>
+        </div>
+        <div class="barra-trilho" aria-hidden="true">
+          <div id="barra-progresso-fill" class="barra-fill"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Rodapé com os horários do turno -->
+  <footer class="rodape-horarios" aria-label="Grade de horários de prova">
+    <div id="lista-horarios" class="lista-horarios"></div>
+  </footer>
+
+  <!-- Modal de Ajustes -->
+  <div id="modal-ajustes" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="titulo-modal">Ajustes do Relógio de Prova</h2>
+        <button type="button" id="btn-fechar-modal" class="ctrl-btn">✕ Fechar</button>
+      </div>
+
+      <div class="modal-sec">
+        <label class="sec-titulo" for="input-titulo">Título exibido no projetor</label>
+        <input type="text" id="input-titulo" class="campo-texto" placeholder="Ex.: 2º GQ — Análise de Algoritmos" maxlength="80">
+      </div>
+
+      <div class="modal-sec">
+        <label class="sec-titulo">Tema visual</label>
+        <div class="temas-grid">
+          <button type="button" class="tema-btn" data-tema-opcao="prova">✏️ Prova</button>
+          <button type="button" class="tema-btn" data-tema-opcao="espaco">🚀 Espaço</button>
+          <button type="button" class="tema-btn" data-tema-opcao="codigo">👾 Código</button>
+        </div>
+      </div>
+
+      <div class="modal-sec">
+        <label class="sec-titulo">Grade de horários</label>
+        <label class="radio-linha">
+          <input type="radio" name="modo-grade" id="modo-auto" checked>
+          <span>Automático (07:30–09:10 • 09:20–11:00 • 11:10–12:50)</span>
+        </label>
+        <label class="radio-linha">
+          <input type="radio" name="modo-grade" id="modo-custom">
+          <span>Horário personalizado (ex.: tarde/noite)</span>
+        </label>
+        <div id="box-horario-custom" hidden>
+          <div class="linha-campos">
+            <input type="time" id="custom-inicio" class="campo-texto" value="14:00" aria-label="Hora de início">
+            <input type="time" id="custom-fim" class="campo-texto" value="15:40" aria-label="Hora de fim">
+            <button type="button" id="btn-aplicar-custom" class="btn-primario">Aplicar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-sec">
+        <label class="sec-titulo">Testar / Simular horário</label>
+        <div class="linha-campos">
+          <input type="time" id="sim-hora" class="campo-texto" value="08:20" aria-label="Horário simulado">
+          <select id="sim-velocidade" class="campo-select" aria-label="Velocidade da simulação">
+            <option value="1">Velocidade 1x (real)</option>
+            <option value="30">Velocidade 30x</option>
+            <option value="120">Velocidade 120x</option>
+          </select>
+          <button type="button" id="btn-iniciar-sim" class="btn-primario">Simular</button>
+          <button type="button" id="btn-parar-sim" class="ctrl-btn">Hora real</button>
+        </div>
+        <div class="presets-sim">
+          <button type="button" class="preset-chip" data-sim-preset="07:28:50" data-sim-vel="10">Antes (07:28)</button>
+          <button type="button" class="preset-chip" data-sim-preset="08:20:00" data-sim-vel="1">1º Horário (08:20)</button>
+          <button type="button" class="preset-chip" data-sim-preset="09:06:00" data-sim-vel="1">Reta final (09:06)</button>
+          <button type="button" class="preset-chip" data-sim-preset="09:15:00" data-sim-vel="1">Intervalo (09:15)</button>
+          <button type="button" class="preset-chip" data-sim-preset="09:19:50" data-sim-vel="1">Virada → 2º (09:19:50)</button>
+          <button type="button" class="preset-chip" data-sim-preset="12:00:00" data-sim-vel="1">3º Horário (12:00)</button>
+        </div>
+        <p class="atalhos-dica">
+          Atalhos: <kbd>F</kbd> tela cheia • <kbd>T</kbd> trocar tema • <kbd>L</kbd> claro/escuro • <kbd>M</kbd> som.<br>
+          Você também pode abrir via URL: <code>?hora=08:20&amp;tema=espaco&amp;modo=claro</code>
+        </p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
