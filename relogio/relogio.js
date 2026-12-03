@@ -108,96 +108,85 @@
       host === "127.0.0.1" ||
       host === "::1";
 
-    const tentativas = [];
-
-    // 1) Cabeçalho HTTP Date da própria origem (GitHub Pages / Fastly NTP)
+    // 1) Cabeçalho HTTP Date da própria origem (Cloudflare / GitHub Pages NTP — mais rápido e sem CORS)
     if (!ehLocal && (proto === "https:" || proto === "http:")) {
-      tentativas.push(async function () {
+      try {
         const cacheBust = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         const url = `relogio.js?_sync=${cacheBust}`;
         const t0 = Date.now();
         const resp = await buscarComTimeout(
           url,
           { method: "HEAD", cache: "no-store" },
-          4000
+          2500
         );
         const t1 = Date.now();
         const dateHeader = resp.headers.get("Date");
-        if (!resp.ok || !dateHeader) return null;
-
-        const serverMs = Date.parse(dateHeader);
-        if (Number.isNaN(serverMs)) return null;
-
-        const rtt = Math.max(0, t1 - t0);
-        // Header HTTP Date tem precisão de 1s (truncado); +500ms centraliza o erro médio
-        const estimadoUtc = serverMs + 500 + rtt / 2;
-        return {
-          offsetMs: Math.round(estimadoUtc - t1),
-          fonte: "servidor",
-          rttMs: rtt,
-        };
-      });
-    }
-
-    // 2) Fallback: API pública timeapi.io (UTC em ms)
-    tentativas.push(async function () {
-      const t0 = Date.now();
-      const resp = await buscarComTimeout(
-        "https://timeapi.io/api/time/current/zone?timeZone=UTC",
-        { cache: "no-store" },
-        4000
-      );
-      const t1 = Date.now();
-      if (!resp.ok) return null;
-      const json = await resp.json();
-      if (!json || !json.dateTime) return null;
-      const iso = json.dateTime.endsWith("Z")
-        ? json.dateTime
-        : `${json.dateTime}Z`;
-      const serverMs = Date.parse(iso);
-      if (Number.isNaN(serverMs)) return null;
-      const rtt = Math.max(0, t1 - t0);
-      return {
-        offsetMs: Math.round(serverMs + rtt / 2 - t1),
-        fonte: "internet",
-        rttMs: rtt,
-      };
-    });
-
-    // 3) Fallback: API pública worldtimeapi.org (UTC)
-    tentativas.push(async function () {
-      const t0 = Date.now();
-      const resp = await buscarComTimeout(
-        "https://worldtimeapi.org/api/timezone/Etc/UTC",
-        { cache: "no-store" },
-        4000
-      );
-      const t1 = Date.now();
-      if (!resp.ok) return null;
-      const json = await resp.json();
-      if (!json || !json.utc_datetime) return null;
-      const serverMs = Date.parse(json.utc_datetime);
-      if (Number.isNaN(serverMs)) return null;
-      const rtt = Math.max(0, t1 - t0);
-      return {
-        offsetMs: Math.round(serverMs + rtt / 2 - t1),
-        fonte: "internet",
-        rttMs: rtt,
-      };
-    });
-
-    for (let i = 0; i < tentativas.length; i++) {
-      try {
-        const res = await tentativas[i]();
-        if (res && Number.isFinite(res.offsetMs)) {
-          return res;
+        if (resp.ok && dateHeader) {
+          const serverMs = Date.parse(dateHeader);
+          if (!Number.isNaN(serverMs)) {
+            const rtt = Math.max(0, t1 - t0);
+            const estimadoUtc = serverMs + 500 + rtt / 2;
+            return {
+              offsetMs: Math.round(estimadoUtc - t1),
+              fonte: "servidor",
+              rttMs: rtt,
+            };
+          }
         }
       } catch (_) {
-        // Tenta próxima fonte
+        // Segue para fallback externo
       }
     }
 
-    return null;
+    // 2) Fallback paralelo para APIs públicas (evita espera sequencial se alguma estiver fora)
+    async function tentarApi(url, extrairMs) {
+      const t0 = Date.now();
+      const resp = await buscarComTimeout(url, { cache: "no-store" }, 2500);
+      const t1 = Date.now();
+      if (!resp.ok) throw new Error("http");
+      const json = await resp.json();
+      const serverMs = extrairMs(json);
+      if (!Number.isFinite(serverMs)) throw new Error("parse");
+      const rtt = Math.max(0, t1 - t0);
+      return {
+        offsetMs: Math.round(serverMs + rtt / 2 - t1),
+        fonte: "internet",
+        rttMs: rtt,
+      };
+    }
+
+    const fallbacks = [
+      tentarApi(
+        "https://timeapi.io/api/time/current/zone?timeZone=UTC",
+        function (json) {
+          if (!json || !json.dateTime) return NaN;
+          const iso = json.dateTime.endsWith("Z")
+            ? json.dateTime
+            : `${json.dateTime}Z`;
+          return Date.parse(iso);
+        }
+      ),
+      tentarApi(
+        "https://worldtimeapi.org/api/timezone/Etc/UTC",
+        function (json) {
+          return json && json.utc_datetime ? Date.parse(json.utc_datetime) : NaN;
+        }
+      ),
+    ];
+
+    try {
+      return await new Promise(function (resolve, reject) {
+        let falhas = 0;
+        fallbacks.forEach(function (p) {
+          p.then(resolve).catch(function () {
+            falhas++;
+            if (falhas === fallbacks.length) reject(new Error("all failed"));
+          });
+        });
+      });
+    } catch (_) {
+      return null;
+    }
   }
 
   function pad2(n) {
@@ -619,16 +608,18 @@
       }
     }
 
-    async function executarSincronizacao() {
-      state.syncStatus = "sincronizando";
-      atualizarIndicadorSync();
+    async function executarSincronizacao(silencioso) {
+      if (!silencioso || state.syncStatus !== "ok") {
+        state.syncStatus = "sincronizando";
+        atualizarIndicadorSync();
+      }
 
       const res = await sincronizarHoraInternet();
       if (res) {
         state.syncOffsetMs = res.offsetMs;
         state.syncStatus = "ok";
         state.syncFonte = res.fonte;
-      } else {
+      } else if (state.syncStatus !== "ok") {
         state.syncStatus = "local";
         state.syncFonte = null;
       }
@@ -1031,7 +1022,9 @@
     btnAjustes?.addEventListener("click", abrirModal);
     btnFecharModal?.addEventListener("click", fecharModal);
     elBtnSairSimulacao?.addEventListener("click", pararSimulacao);
-    btnRessinc?.addEventListener("click", executarSincronizacao);
+    btnRessinc?.addEventListener("click", function () {
+      executarSincronizacao(false);
+    });
 
     modal?.addEventListener("click", function (ev) {
       if (ev.target === modal) fecharModal();
@@ -1166,7 +1159,7 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
         if (!wakeLock) manterTelaAtiva();
-        executarSincronizacao();
+        executarSincronizacao(true);
       }
     });
 
@@ -1174,9 +1167,11 @@
     aplicarPreferenciasVisuais();
     atualizarIndicadorSync();
     atualizar();
-    executarSincronizacao();
+    executarSincronizacao(false);
     setInterval(atualizar, 250);
-    setInterval(executarSincronizacao, INTERVALO_RESSINC_MS);
+    setInterval(function () {
+      executarSincronizacao(true);
+    }, INTERVALO_RESSINC_MS);
   }
 
   if (typeof document !== "undefined") {
