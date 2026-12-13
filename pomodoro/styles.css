@@ -804,6 +804,10 @@ html[data-theme="gameboy"] .pixel-input {
 }
 
 /* Ranking Card */
+.ranking-card[hidden] {
+  display: none;
+}
+
 .ranking-list {
   list-style: none;
   margin: 0;
@@ -811,6 +815,8 @@ html[data-theme="gameboy"] .pixel-input {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  max-height: 220px;
+  overflow-y: auto;
 }
 
 .ranking-empty {

@@ -123,6 +123,7 @@
     const btnTestAlarm = document.getElementById("btnTestAlarm");
 
     // Ranking elements
+    const rankingCard = document.getElementById("rankingCard");
     const rankingList = document.getElementById("rankingList");
     const rankingModeBadge = document.getElementById("rankingModeBadge");
     const recordModal = document.getElementById("recordModal");
@@ -245,6 +246,9 @@
 
       scene.setState({ mode, isRunning });
       pixelSceneCanvas.classList.toggle("is-playable", mode !== "focus");
+      if (rankingCard) {
+        rankingCard.hidden = mode === "focus";
+      }
       renderTomatoes();
     }
 
