@@ -14,6 +14,7 @@
             "nav.news": "News",
             "nav.publications": "Publications",
             "nav.teaching_hub": "📚 Teaching Hub",
+            "nav.pomodoro": "🍅 Pomodoro",
             "nav.back_home": "← Back to Home",
             "nav.back_courses": "← Back to Courses Hub",
 
@@ -103,6 +104,7 @@
             "nav.news": "Notícias",
             "nav.publications": "Publicações",
             "nav.teaching_hub": "📚 Central de Aulas",
+            "nav.pomodoro": "🍅 Pomodoro",
             "nav.back_home": "← Voltar ao Início",
             "nav.back_courses": "← Voltar às Disciplinas",
 
