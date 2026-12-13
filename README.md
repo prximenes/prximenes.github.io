@@ -19,7 +19,7 @@ Documentação e mapa completo das rotas (`/`) disponíveis no site pessoal hosp
 
 | Rota | Descrição | Arquivo |
 | :--- | :--- | :--- |
-| `/pomodoro/` | **Pixel Pomodoro** — App de Pomodoro em estilo pixel art com rádio lo-fi e sons de foco 100% livres de direitos autorais ([docs técnicas](pomodoro/README.md)) | `pomodoro/index.html` |
+| `https://study.pedrorafael.dev/` (`/pomodoro/`) | **Pixel Pomodoro** — App de Pomodoro em estilo pixel art com rádio lo-fi (5 canais, 100% sem direitos autorais), mini-game Cat Runner com ranking global (Cloudflare Worker + KV) e tema de Natal ([docs técnicas](pomodoro/README.md)) | `pomodoro/index.html` |
 | `/relogio/` | **Relógio de Prova** — Relógio em tela cheia para projetor com troca automática de horários e sincronização de hora | `relogio/index.html` |
 | `/contador/` | **Contador** — Página de contagem regressiva até a volta de Alexandre | `contador/index.html` |
 | `/unicap-ia/` | **Oficina UNICAP** — IA como Ferramenta Pedagógica | `unicap-ia/index.html` |
