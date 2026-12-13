@@ -453,11 +453,11 @@
           document.execCommand("copy");
           document.body.removeChild(ta);
         }
-        btnCopyPix.textContent = "✓ PIX COPIADO!";
+        btnCopyPix.textContent = "✓ COPIADO";
         if (pixResetTimer) clearTimeout(pixResetTimer);
         pixResetTimer = window.setTimeout(() => {
-          btnCopyPix.textContent = "☕ COPIAR PIX";
-        }, 2200);
+          btnCopyPix.textContent = "COPIAR";
+        }, 2000);
       });
     }
 

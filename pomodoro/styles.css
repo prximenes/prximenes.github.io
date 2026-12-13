@@ -772,68 +772,62 @@ html[data-theme="gameboy"] .pixel-input {
   color: var(--primary);
 }
 
-/* Coffee / Pix Support Card */
-.coffee-card {
+/* Footer & Subtle Coffee / Pix Bar */
+.site-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-}
-
-.coffee-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.coffee-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  background: var(--screen);
-  border: 3px solid var(--border);
-}
-
-.coffee-title {
-  margin: 0;
-  font-family: var(--font-pixel);
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.coffee-sub {
-  margin: 4px 0 0;
-  font-size: 19px;
+  gap: 8px;
   color: var(--text-muted);
+  font-size: 17px;
+  padding-top: 6px;
+}
+
+.coffee-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  font-size: 17px;
 }
 
 .pix-key {
   background: var(--screen);
   color: var(--accent);
-  border: 2px solid var(--border);
-  padding: 1px 6px;
+  border: 1px solid var(--border);
+  padding: 0 5px;
   font-family: var(--font-retro);
-  font-size: 19px;
+  font-size: 17px;
 }
 
 html[data-theme="gameboy"] .pix-key {
   color: #9bbc0f;
 }
 
-/* Footer */
-.site-footer {
+.pix-copy-btn {
+  appearance: none;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  padding: 4px 6px;
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 2px solid var(--border);
+  cursor: pointer;
+}
+
+.pix-copy-btn:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.footer-links {
   display: flex;
-  justify-content: center;
   align-items: center;
   gap: 10px;
-  color: var(--text-muted);
-  font-size: 18px;
-  padding-top: 4px;
 }
 
 .footer-link {
