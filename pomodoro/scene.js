@@ -287,14 +287,14 @@
       if (this.game.status === "idle" || this.game.status === "gameover") {
         this.resetGame();
         this.game.status = "playing";
-        this.game.catVy = -172;
+        this.game.catVy = -192;
         this.game.onGround = false;
         if (this.sfx.onJump) this.sfx.onJump();
         return true;
       }
 
       if (this.game.status === "playing" && this.game.onGround) {
-        this.game.catVy = -172;
+        this.game.catVy = -192;
         this.game.onGround = false;
         if (this.sfx.onJump) this.sfx.onJump();
         return true;
@@ -577,8 +577,8 @@
       const g = this.game;
       if (g.status !== "playing") return;
 
-      // Gravity & jump
-      g.catVy += 540 * dt;
+      // Snappier gravity & jump
+      g.catVy += 640 * dt;
       g.catY += g.catVy * dt;
       if (g.catY >= g.groundY) {
         g.catY = g.groundY;
@@ -586,8 +586,8 @@
         g.onGround = true;
       }
 
-      // Speed & score progression
-      g.speed = Math.min(138, 68 + g.score * 0.12);
+      // Faster progressive speed & score
+      g.speed = Math.min(182, 78 + g.score * 0.24);
       g.distance += g.speed * dt;
       g.score = Math.floor(g.distance / 6);
       g.scrollX = (g.scrollX + g.speed * dt) % 16;
@@ -596,32 +596,58 @@
         g.hiScore = g.score;
       }
 
-      // Spawn obstacles
+      // Spawn obstacles with progressive difficulty
       g.spawnTimer -= dt;
       if (g.spawnTimer <= 0) {
         const types = this.state.theme === "christmas"
           ? [
-              { kind: "gift", w: 9, h: 9 },
-              { kind: "mug", w: 8, h: 8 },
-              { kind: "books", w: 10, h: 9 },
+              { kind: "gift", w: 9, h: 9, yOff: 0 },
+              { kind: "mug", w: 8, h: 8, yOff: 0 },
+              { kind: "books", w: 10, h: 9, yOff: 0 },
             ]
           : [
-              { kind: "mug", w: 8, h: 8 },
-              { kind: "books", w: 10, h: 9 },
-              { kind: "plant", w: 7, h: 10 },
+              { kind: "mug", w: 8, h: 8, yOff: 0 },
+              { kind: "books", w: 10, h: 9, yOff: 0 },
+              { kind: "plant", w: 7, h: 10, yOff: 0 },
             ];
+
+        // Unlock taller stack after 40 pts
+        if (g.score >= 40) {
+          types.push({ kind: "tall_books", w: 10, h: 13, yOff: 0 });
+        }
+        // Unlock double obstacle cluster after 75 pts
+        if (g.score >= 75) {
+          types.push({ kind: "double", w: 16, h: 9, yOff: 0 });
+        }
+        // Unlock flying paper plane after 110 pts (high = run under, low = jump!)
+        if (g.score >= 110) {
+          const highFly = Math.random() < 0.55;
+          types.push({
+            kind: "plane",
+            w: 11,
+            h: 5,
+            yOff: highFly ? 15 : 6,
+            extraSpeed: 18,
+          });
+        }
+
         const chosen = types[Math.floor(Math.random() * types.length)];
         g.obstacles.push({
           x: 164,
           w: chosen.w,
           h: chosen.h,
+          yOff: chosen.yOff || 0,
+          extraSpeed: chosen.extraSpeed || 0,
           kind: chosen.kind,
         });
-        const minGap = Math.max(0.72, 1.35 - g.score * 0.002);
-        g.spawnTimer = minGap + Math.random() * 0.7;
+
+        // Tighter spacing as score climbs (always leaves fair landing room)
+        const minGap = Math.max(0.46, 1.15 - g.score * 0.0028);
+        const maxExtra = Math.max(0.28, 0.62 - g.score * 0.0012);
+        g.spawnTimer = minGap + Math.random() * maxExtra;
       }
 
-      // Move obstacles & check collisions (forgiving hitbox)
+      // Move obstacles & check collisions (fair hitbox)
       const catLeft = g.catX + 2;
       const catRight = g.catX + 11;
       const catTop = g.catY - 11;
@@ -629,16 +655,16 @@
 
       for (let i = g.obstacles.length - 1; i >= 0; i--) {
         const ob = g.obstacles[i];
-        ob.x -= g.speed * dt;
-        if (ob.x + ob.w < -4) {
+        ob.x -= (g.speed + (ob.extraSpeed || 0)) * dt;
+        if (ob.x + ob.w < -6) {
           g.obstacles.splice(i, 1);
           continue;
         }
 
         const obLeft = ob.x + 1;
         const obRight = ob.x + ob.w - 1;
-        const obTop = g.groundY - ob.h + 2;
-        const obBottom = g.groundY;
+        const obBottom = g.groundY - (ob.yOff || 0);
+        const obTop = obBottom - ob.h + 2;
 
         if (catRight > obLeft && catLeft < obRight && catBottom > obTop && catTop < obBottom) {
           g.status = "gameover";
@@ -711,7 +737,7 @@
 
     drawObstacle(ob, p) {
       const x = Math.floor(ob.x);
-      const y = Math.floor(this.game.groundY - ob.h);
+      const y = Math.floor(this.game.groundY - (ob.yOff || 0) - ob.h);
 
       if (ob.kind === "gift") {
         // Festive pixel gift box with gold ribbon
@@ -729,6 +755,27 @@
         this.px(x + 1, y + 6, 8, 2, p.steam);
         this.px(x + 1, y + 1, 8, 4, p.lamp);
         this.px(x + 2, y + 2, 6, 2, p.deskEdge);
+      } else if (ob.kind === "tall_books") {
+        // Tall 3-book stack
+        this.px(x, y + 9, 10, 4, p.radio);
+        this.px(x + 1, y + 10, 8, 2, p.steam);
+        this.px(x + 1, y + 5, 8, 4, p.lamp);
+        this.px(x + 2, y + 6, 6, 2, p.deskEdge);
+        this.px(x + 1, y + 1, 8, 4, p.mug);
+        this.px(x + 2, y + 2, 6, 2, p.steam);
+      } else if (ob.kind === "double") {
+        // Double desk obstacle: mug + books
+        this.px(x, y + 1, 6, 8, p.mug);
+        this.px(x + 6, y + 3, 2, 3, p.mug);
+        this.px(x + 8, y + 5, 8, 4, p.radio);
+        this.px(x + 9, y + 1, 7, 4, p.lamp);
+      } else if (ob.kind === "plane") {
+        // Flying pixel paper airplane
+        const bob = this.frame % 4 < 2 ? 0 : 1;
+        this.px(x, y + 2 + bob, 11, 2, p.steam);
+        this.px(x + 3, y + 1 + bob, 7, 1, p.steam);
+        this.px(x + 6, y + bob, 4, 1, p.lamp);
+        this.px(x + 4, y + 4 + bob, 4, 1, p.textMuted || p.deskEdge);
       } else {
         // Potted desk cactus/plant
         this.px(x + 1, y + 5, 5, 5, p.mug);
