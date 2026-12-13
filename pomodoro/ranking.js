@@ -1,9 +1,8 @@
 (() => {
   "use strict";
 
-  // Cole aqui a URL do seu Cloudflare Worker quando publicar (veja pomodoro/worker/README.md)
-  // Exemplo: "https://pomodoro-ranking.SEU-SUBDOMINIO.workers.dev/ranking"
-  const RANKING_API_URL = "";
+  // URL do Cloudflare Worker de Ranking Global (Cloudflare KV)
+  const RANKING_API_URL = "https://pomodoro-ranking.rafaximenes97.workers.dev/ranking";
 
   const LOCAL_KEY = "pixel_pomodoro_ranking_v1";
   const PLAYER_NAME_KEY = "pixel_pomodoro_player_v1";
