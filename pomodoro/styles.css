@@ -808,14 +808,31 @@ html[data-theme="gameboy"] .pixel-input {
   display: none;
 }
 
+.ranking-card {
+  padding: 12px 14px;
+}
+
+.ranking-header-row {
+  margin-bottom: 8px;
+}
+
+.ranking-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .ranking-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  max-height: 220px;
+  gap: 4px;
+}
+
+.ranking-list-full {
+  max-height: 360px;
   overflow-y: auto;
 }
 

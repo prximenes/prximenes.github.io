@@ -125,7 +125,11 @@
     // Ranking elements
     const rankingCard = document.getElementById("rankingCard");
     const rankingList = document.getElementById("rankingList");
+    const rankingFullList = document.getElementById("rankingFullList");
     const rankingModeBadge = document.getElementById("rankingModeBadge");
+    const rankingModal = document.getElementById("rankingModal");
+    const btnOpenRanking = document.getElementById("btnOpenRanking");
+    const btnCloseRanking = document.getElementById("btnCloseRanking");
     const recordModal = document.getElementById("recordModal");
     const recordScoreValue = document.getElementById("recordScoreValue");
     const recordForm = document.getElementById("recordForm");
@@ -506,19 +510,13 @@
     });
 
     // --- Ranking & Record Modal ---
-    function renderRanking(entries, rankingMode) {
-      rankingModeBadge.textContent = rankingMode === "global" ? "GLOBAL" : "LOCAL";
-      rankingModeBadge.title =
-        rankingMode === "global"
-          ? "Ranking global compartilhado entre todos os visitantes"
-          : "Ranking salvo neste navegador (ative o Worker para modo Global)";
-
-      rankingList.innerHTML = "";
+    function fillRankingList(listEl, entries, emptyMsg) {
+      listEl.innerHTML = "";
       if (!entries || entries.length === 0) {
         const li = document.createElement("li");
         li.className = "ranking-empty";
-        li.textContent = "Jogue na Pausa Curta ou Longa para entrar no Top 10!";
-        rankingList.appendChild(li);
+        li.textContent = emptyMsg;
+        listEl.appendChild(li);
         return;
       }
 
@@ -544,7 +542,46 @@
         li.appendChild(pos);
         li.appendChild(name);
         li.appendChild(score);
-        rankingList.appendChild(li);
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderRanking(entries, rankingMode) {
+      rankingModeBadge.textContent = rankingMode === "global" ? "GLOBAL" : "LOCAL";
+      rankingModeBadge.title =
+        rankingMode === "global"
+          ? "Ranking global compartilhado entre todos os visitantes"
+          : "Ranking salvo neste navegador (ative o Worker para modo Global)";
+
+      fillRankingList(
+        rankingList,
+        (entries || []).slice(0, 3),
+        "Jogue na Pausa para entrar no Top 10!"
+      );
+      if (rankingFullList) {
+        fillRankingList(
+          rankingFullList,
+          entries || [],
+          "Nenhum recorde salvo ainda."
+        );
+      }
+    }
+
+    function openRankingModal() {
+      if (!rankingModal) return;
+      rankingModal.hidden = false;
+      ranking.fetchRanking().then(({ entries, mode: rMode }) => renderRanking(entries, rMode));
+    }
+
+    function closeRankingModal() {
+      if (rankingModal) rankingModal.hidden = true;
+    }
+
+    if (btnOpenRanking) btnOpenRanking.addEventListener("click", openRankingModal);
+    if (btnCloseRanking) btnCloseRanking.addEventListener("click", closeRankingModal);
+    if (rankingModal) {
+      rankingModal.addEventListener("click", (e) => {
+        if (e.target === rankingModal) closeRankingModal();
       });
     }
 
@@ -645,6 +682,10 @@
     document.addEventListener("keydown", (e) => {
       const tag = document.activeElement && document.activeElement.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (rankingModal && !rankingModal.hidden) {
+        if (e.key === "Escape") closeRankingModal();
+        return;
+      }
       if (!recordModal.hidden) {
         if (e.key === "Escape") closeRecordModal();
         return;

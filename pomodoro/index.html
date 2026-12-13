@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261213c">
+  <link rel="stylesheet" href="styles.css?v=20261213d">
 </head>
 <body>
   <div class="pixel-bg-grid" aria-hidden="true"></div>
@@ -65,14 +65,17 @@
           <div class="tomato-row" id="tomatoRow" aria-label="Pomodoros concluídos no ciclo"></div>
         </div>
 
-        <!-- Cat Runner Ranking Card (visível apenas na Pausa) -->
+        <!-- Cat Runner Ranking Card (Top 3 compacto, visível na Pausa) -->
         <section id="rankingCard" class="pixel-panel ranking-card" aria-label="Ranking do mini-game da pausa" hidden>
-          <div class="panel-title-row">
-            <h2 class="panel-title">🏆 RANKING · CAT RUNNER</h2>
-            <span id="rankingModeBadge" class="royalty-badge" title="Modo do ranking">LOCAL</span>
+          <div class="panel-title-row ranking-header-row">
+            <h2 class="panel-title">🏆 TOP 3 · CAT RUNNER</h2>
+            <div class="ranking-header-actions">
+              <span id="rankingModeBadge" class="royalty-badge" title="Modo do ranking">LOCAL</span>
+              <button type="button" id="btnOpenRanking" class="pixel-btn pixel-btn-xs">VER TOP 10</button>
+            </div>
           </div>
-          <ol id="rankingList" class="ranking-list">
-            <li class="ranking-empty">Jogue na Pausa Curta ou Longa para entrar no Top 10!</li>
+          <ol id="rankingList" class="ranking-list ranking-list-compact">
+            <li class="ranking-empty">Jogue na Pausa para entrar no Top 10!</li>
           </ol>
         </section>
 
@@ -277,9 +280,22 @@
     </div>
   </div>
 
-  <script src="audio.js?v=20261213c" defer></script>
-  <script src="scene.js?v=20261213c" defer></script>
-  <script src="ranking.js?v=20261213c" defer></script>
-  <script src="app.js?v=20261213c" defer></script>
+  <!-- Full Top 10 Ranking Modal -->
+  <div id="rankingModal" class="modal-backdrop" hidden>
+    <div class="pixel-panel modal-box" role="dialog" aria-modal="true" aria-labelledby="rankingModalTitle">
+      <div class="panel-title-row">
+        <h2 id="rankingModalTitle" class="panel-title">🏆 TOP 10 · CAT RUNNER</h2>
+        <button type="button" id="btnCloseRanking" class="pixel-btn pixel-btn-xs">X</button>
+      </div>
+      <ol id="rankingFullList" class="ranking-list ranking-list-full">
+        <li class="ranking-empty">Nenhum recorde salvo ainda.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script src="audio.js?v=20261213d" defer></script>
+  <script src="scene.js?v=20261213d" defer></script>
+  <script src="ranking.js?v=20261213d" defer></script>
+  <script src="app.js?v=20261213d" defer></script>
 </body>
 </html>
