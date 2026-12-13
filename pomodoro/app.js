@@ -5,7 +5,7 @@
     config: "pixel_pomodoro_cfg_v1",
     stats: "pixel_pomodoro_stats_v1",
     tasks: "pixel_pomodoro_tasks_v1",
-    theme: "pixel_pomodoro_theme_v1",
+    theme: "pixel_pomodoro_theme_v2",
   };
 
   const DEFAULT_CONFIG = {
@@ -167,12 +167,22 @@
     let tickInterval = null;
 
     // --- Theme ---
-    function applyTheme(themeId) {
+    function getDefaultTheme() {
+      const now = new Date();
+      const m = now.getMonth(); // 11 = Dezembro, 0 = Janeiro
+      const d = now.getDate();
+      const isChristmasSeason = m === 11 || (m === 0 && d <= 6);
+      return isChristmasSeason ? "christmas" : "lofi-night";
+    }
+
+    function applyTheme(themeId, persist = true) {
       const valid = ["lofi-night", "cafe-warm", "gameboy", "christmas"].includes(themeId)
         ? themeId
-        : "lofi-night";
+        : getDefaultTheme();
       document.documentElement.setAttribute("data-theme", valid);
-      localStorage.setItem(STORAGE_KEYS.theme, valid);
+      if (persist) {
+        localStorage.setItem(STORAGE_KEYS.theme, valid);
+      }
       themeBtns.forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.themeBtn === valid);
       });
@@ -180,9 +190,10 @@
     }
 
     themeBtns.forEach((btn) => {
-      btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
+      btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn, true));
     });
-    applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || "lofi-night");
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
+    applyTheme(savedTheme || getDefaultTheme(), false);
 
     // --- Timer Logic ---
     function getModeDurationSec(m) {

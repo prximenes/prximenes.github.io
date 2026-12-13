@@ -195,7 +195,7 @@
       this.sfx = sfxCallbacks;
 
       this.state = {
-        theme: "lofi-night",
+        theme: "christmas",
         mode: "focus",
         isRunning: false,
         radioPlaying: false,
