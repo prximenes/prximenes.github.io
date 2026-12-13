@@ -22,6 +22,11 @@
       title: "CH 04 · FOGUEIRA",
       subtitle: "Fogueira crepitante + brisa • foco puro",
     },
+    library: {
+      id: "library",
+      title: "CH 05 · BIBLIOTECA",
+      subtitle: "Sala silenciosa + páginas, lápis e relógio",
+    },
   };
 
   function midiToFreq(midi) {
@@ -57,6 +62,9 @@
       this.crackleTimer = null;
       this.fireTimer = null;
       this.fireNodes = null;
+      this.libraryNodes = null;
+      this.libraryClockTimer = null;
+      this.libraryEventTimer = null;
     }
 
     ensureContext() {
@@ -275,6 +283,160 @@
       this.fireNodes = null;
     }
 
+    setupLibraryStation() {
+      if (this.libraryNodes || !this.ctx) return;
+
+      // Soft warm library room tone (air + distant quiet hall resonance)
+      const roomSrc = this.ctx.createBufferSource();
+      roomSrc.buffer = this.brownBuffer;
+      roomSrc.loop = true;
+
+      const roomLp = this.ctx.createBiquadFilter();
+      roomLp.type = "lowpass";
+      roomLp.frequency.value = 260;
+
+      const roomHp = this.ctx.createBiquadFilter();
+      roomHp.type = "highpass";
+      roomHp.frequency.value = 55;
+
+      const roomGain = this.ctx.createGain();
+      roomGain.gain.value = 0.16;
+
+      roomSrc.connect(roomLp);
+      roomLp.connect(roomHp);
+      roomHp.connect(roomGain);
+      roomGain.connect(this.masterGain);
+      roomSrc.start();
+
+      // Very soft airy room presence
+      const airSrc = this.ctx.createBufferSource();
+      airSrc.buffer = this.noiseBuffer;
+      airSrc.loop = true;
+
+      const airBp = this.ctx.createBiquadFilter();
+      airBp.type = "bandpass";
+      airBp.frequency.value = 620;
+      airBp.Q.value = 0.7;
+
+      const airGain = this.ctx.createGain();
+      airGain.gain.value = 0.018;
+
+      airSrc.connect(airBp);
+      airBp.connect(airGain);
+      airGain.connect(this.masterGain);
+      airSrc.start();
+
+      this.libraryNodes = { roomSrc, airSrc };
+
+      // Subtle distant wooden wall-clock tick (1 Hz)
+      let tickToggle = false;
+      this.libraryClockTimer = window.setInterval(() => {
+        if (!this.isPlaying || this.station !== "library" || !this.ctx) return;
+        tickToggle = !tickToggle;
+        this.triggerClockTick(tickToggle);
+      }, 1000);
+
+      // Sporadic page turns & soft pencil writing strokes
+      this.libraryEventTimer = window.setInterval(() => {
+        if (!this.isPlaying || this.station !== "library" || !this.ctx) return;
+        const r = Math.random();
+        if (r < 0.34) {
+          this.triggerPageTurn();
+        } else if (r < 0.62) {
+          this.triggerPencilWrite();
+        }
+      }, 3200);
+    }
+
+    teardownLibraryStation() {
+      if (this.libraryClockTimer) {
+        clearInterval(this.libraryClockTimer);
+        this.libraryClockTimer = null;
+      }
+      if (this.libraryEventTimer) {
+        clearInterval(this.libraryEventTimer);
+        this.libraryEventTimer = null;
+      }
+      if (!this.libraryNodes) return;
+      [this.libraryNodes.roomSrc, this.libraryNodes.airSrc].forEach((node) => {
+        try {
+          node.stop();
+          node.disconnect();
+        } catch (_) {}
+      });
+      this.libraryNodes = null;
+    }
+
+    triggerClockTick(isTick) {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = isTick ? 1150 : 920;
+      bp.Q.value = 4.5;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.022, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      src.start(now, Math.random() * 2, 0.03);
+    }
+
+    triggerPageTurn() {
+      const now = this.ctx.currentTime;
+      const dur = 0.32 + Math.random() * 0.22;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1600, now);
+      bp.frequency.exponentialRampToValueAtTime(3400, now + dur * 0.55);
+      bp.frequency.exponentialRampToValueAtTime(1200, now + dur);
+      bp.Q.value = 1.2;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + dur * 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      src.start(now, Math.random() * 1.5, dur + 0.04);
+    }
+
+    triggerPencilWrite() {
+      const now = this.ctx.currentTime;
+      const strokes = 3 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < strokes; i++) {
+        const t = now + i * (0.11 + Math.random() * 0.06);
+        const dur = 0.07 + Math.random() * 0.05;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 2400 + Math.random() * 900;
+        bp.Q.value = 2.6;
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.026, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.masterGain);
+        src.start(t, Math.random() * 2, dur + 0.02);
+      }
+    }
+
     triggerCrackle(level) {
       const now = this.ctx.currentTime;
       const src = this.ctx.createBufferSource();
@@ -349,6 +511,11 @@
         } else {
           this.teardownFireStation();
         }
+        if (stationId === "library") {
+          this.setupLibraryStation();
+        } else {
+          this.teardownLibraryStation();
+        }
       }
     }
 
@@ -385,6 +552,8 @@
       this.setupAmbientLayers();
       if (this.station === "nature") {
         this.setupFireStation();
+      } else if (this.station === "library") {
+        this.setupLibraryStation();
       }
 
       this.schedulerId = window.setInterval(() => this.scheduler(), 45);
@@ -399,6 +568,7 @@
       }
       this.teardownAmbientLayers();
       this.teardownFireStation();
+      this.teardownLibraryStation();
     }
 
     toggle() {
