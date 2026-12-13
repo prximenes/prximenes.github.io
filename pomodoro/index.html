@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261213c">
 </head>
 <body>
   <div class="pixel-bg-grid" aria-hidden="true"></div>
@@ -65,6 +65,17 @@
           <div class="tomato-row" id="tomatoRow" aria-label="Pomodoros concluídos no ciclo"></div>
         </div>
 
+        <!-- Cat Runner Ranking Card (visível apenas na Pausa) -->
+        <section id="rankingCard" class="pixel-panel ranking-card" aria-label="Ranking do mini-game da pausa" hidden>
+          <div class="panel-title-row">
+            <h2 class="panel-title">🏆 RANKING · CAT RUNNER</h2>
+            <span id="rankingModeBadge" class="royalty-badge" title="Modo do ranking">LOCAL</span>
+          </div>
+          <ol id="rankingList" class="ranking-list">
+            <li class="ranking-empty">Jogue na Pausa Curta ou Longa para entrar no Top 10!</li>
+          </ol>
+        </section>
+
         <!-- Timer Panel -->
         <div class="pixel-panel timer-card">
           <div class="mode-tabs" role="tablist" aria-label="Modo do Pomodoro">
@@ -91,17 +102,6 @@
             <span class="shortcut-hint">[ESPAÇO] Play/Pause · [R] Reset · [M] Rádio</span>
           </div>
         </div>
-
-        <!-- Cat Runner Ranking Card (visível apenas na Pausa) -->
-        <section id="rankingCard" class="pixel-panel ranking-card" aria-label="Ranking do mini-game da pausa" hidden>
-          <div class="panel-title-row">
-            <h2 class="panel-title">🏆 RANKING · CAT RUNNER</h2>
-            <span id="rankingModeBadge" class="royalty-badge" title="Modo do ranking">LOCAL</span>
-          </div>
-          <ol id="rankingList" class="ranking-list">
-            <li class="ranking-empty">Jogue na Pausa Curta ou Longa para entrar no Top 10!</li>
-          </ol>
-        </section>
       </section>
 
       <!-- Right Column: Lo-Fi Pixel Radio + Focus Task -->
@@ -277,9 +277,9 @@
     </div>
   </div>
 
-  <script src="audio.js" defer></script>
-  <script src="scene.js" defer></script>
-  <script src="ranking.js?v=20261213" defer></script>
-  <script src="app.js" defer></script>
+  <script src="audio.js?v=20261213c" defer></script>
+  <script src="scene.js?v=20261213c" defer></script>
+  <script src="ranking.js?v=20261213c" defer></script>
+  <script src="app.js?v=20261213c" defer></script>
 </body>
 </html>
