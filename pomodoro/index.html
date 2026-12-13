@@ -91,6 +91,17 @@
             <span class="shortcut-hint">[ESPAÇO] Play/Pause · [R] Reset · [M] Rádio</span>
           </div>
         </div>
+
+        <!-- Cat Runner Ranking Card -->
+        <section class="pixel-panel ranking-card" aria-label="Ranking do mini-game da pausa">
+          <div class="panel-title-row">
+            <h2 class="panel-title">🏆 RANKING · CAT RUNNER</h2>
+            <span id="rankingModeBadge" class="royalty-badge" title="Modo do ranking">LOCAL</span>
+          </div>
+          <ol id="rankingList" class="ranking-list">
+            <li class="ranking-empty">Jogue na Pausa Curta ou Longa para entrar no Top 10!</li>
+          </ol>
+        </section>
       </section>
 
       <!-- Right Column: Lo-Fi Pixel Radio + Focus Task -->
@@ -242,8 +253,33 @@
     </div>
   </div>
 
+  <!-- New Record Modal -->
+  <div id="recordModal" class="modal-backdrop" hidden>
+    <div class="pixel-panel modal-box" role="dialog" aria-modal="true" aria-labelledby="recordTitle">
+      <div class="panel-title-row">
+        <h2 id="recordTitle" class="panel-title">🏆 NOVO RECORDE!</h2>
+        <button type="button" id="btnCloseRecord" class="pixel-btn pixel-btn-xs">X</button>
+      </div>
+
+      <p class="record-score-line">
+        Você fez <strong id="recordScoreValue">0</strong> pontos e entrou no Top 10!
+      </p>
+
+      <form id="recordForm" class="settings-form">
+        <label for="recordNameInput">Seu nome no ranking (até 14 caracteres):</label>
+        <input type="text" id="recordNameInput" class="pixel-input" maxlength="14" placeholder="Ex: PEDRO" autocomplete="nickname" required>
+        <p id="recordError" class="record-error" hidden></p>
+        <div class="settings-actions">
+          <button type="button" id="btnSkipRecord" class="pixel-btn pixel-btn-sm">PULAR</button>
+          <button type="submit" id="btnSubmitRecord" class="pixel-btn pixel-btn-primary pixel-btn-sm">SALVAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="audio.js" defer></script>
   <script src="scene.js" defer></script>
+  <script src="ranking.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

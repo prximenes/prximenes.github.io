@@ -122,14 +122,30 @@
     const cfgAlarmSound = document.getElementById("cfgAlarmSound");
     const btnTestAlarm = document.getElementById("btnTestAlarm");
 
+    // Ranking elements
+    const rankingList = document.getElementById("rankingList");
+    const rankingModeBadge = document.getElementById("rankingModeBadge");
+    const recordModal = document.getElementById("recordModal");
+    const recordScoreValue = document.getElementById("recordScoreValue");
+    const recordForm = document.getElementById("recordForm");
+    const recordNameInput = document.getElementById("recordNameInput");
+    const recordError = document.getElementById("recordError");
+    const btnCloseRecord = document.getElementById("btnCloseRecord");
+    const btnSkipRecord = document.getElementById("btnSkipRecord");
+    const btnSubmitRecord = document.getElementById("btnSubmitRecord");
+
     // Engines
     const radio = new window.PixelRadioEngine();
+    const ranking = new window.PixelRankingClient();
+    let pendingRecordScore = 0;
+
     const scene = new window.PixelSceneRenderer(
       pixelSceneCanvas,
       document.getElementById("eqCanvas"),
       {
         onJump: () => config.alarmSound && radio.playJumpSfx(),
         onHit: () => config.alarmSound && radio.playHitSfx(),
+        onGameOver: (score) => handleGameOverScore(score),
       }
     );
 
@@ -469,8 +485,103 @@
 
     // --- Break Mini-Game Canvas Click/Tap ---
     pixelSceneCanvas.addEventListener("pointerdown", () => {
-      if (mode !== "focus") {
+      if (mode !== "focus" && recordModal.hidden) {
         scene.jumpOrStartGame();
+      }
+    });
+
+    // --- Ranking & Record Modal ---
+    function renderRanking(entries, rankingMode) {
+      rankingModeBadge.textContent = rankingMode === "global" ? "GLOBAL" : "LOCAL";
+      rankingModeBadge.title =
+        rankingMode === "global"
+          ? "Ranking global compartilhado entre todos os visitantes"
+          : "Ranking salvo neste navegador (ative o Worker para modo Global)";
+
+      rankingList.innerHTML = "";
+      if (!entries || entries.length === 0) {
+        const li = document.createElement("li");
+        li.className = "ranking-empty";
+        li.textContent = "Jogue na Pausa Curta ou Longa para entrar no Top 10!";
+        rankingList.appendChild(li);
+        return;
+      }
+
+      entries.forEach((entry, idx) => {
+        const li = document.createElement("li");
+        li.className = "ranking-item";
+        if (idx === 0) li.classList.add("is-top1");
+        else if (idx === 1) li.classList.add("is-top2");
+        else if (idx === 2) li.classList.add("is-top3");
+
+        const pos = document.createElement("span");
+        pos.className = "ranking-pos";
+        pos.textContent = `#${idx + 1}`;
+
+        const name = document.createElement("span");
+        name.className = "ranking-name";
+        name.textContent = entry.name;
+
+        const score = document.createElement("span");
+        score.className = "ranking-score";
+        score.textContent = String(entry.score).padStart(4, "0");
+
+        li.appendChild(pos);
+        li.appendChild(name);
+        li.appendChild(score);
+        rankingList.appendChild(li);
+      });
+    }
+
+    function openRecordModal(score) {
+      pendingRecordScore = score;
+      recordScoreValue.textContent = String(score);
+      recordNameInput.value = ranking.getSavedPlayerName();
+      recordError.hidden = true;
+      recordError.textContent = "";
+      btnSubmitRecord.disabled = false;
+      btnSubmitRecord.textContent = "SALVAR";
+      recordModal.hidden = false;
+      window.setTimeout(() => recordNameInput.focus(), 40);
+    }
+
+    function closeRecordModal() {
+      recordModal.hidden = true;
+      pendingRecordScore = 0;
+    }
+
+    function handleGameOverScore(score) {
+      if (ranking.qualifies(score)) {
+        window.setTimeout(() => {
+          if (mode !== "focus") openRecordModal(score);
+        }, 280);
+      }
+    }
+
+    btnCloseRecord.addEventListener("click", closeRecordModal);
+    btnSkipRecord.addEventListener("click", closeRecordModal);
+    recordModal.addEventListener("click", (e) => {
+      if (e.target === recordModal) closeRecordModal();
+    });
+
+    recordForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = recordNameInput.value.trim();
+      if (!name) return;
+
+      btnSubmitRecord.disabled = true;
+      btnSubmitRecord.textContent = "SALVANDO...";
+      recordError.hidden = true;
+
+      const result = await ranking.submitScore(name, pendingRecordScore);
+      if (result.ok) {
+        renderRanking(result.entries, result.mode);
+        closeRecordModal();
+      } else {
+        recordError.textContent = result.error || "Não foi possível salvar.";
+        recordError.hidden = false;
+        btnSubmitRecord.disabled = false;
+        btnSubmitRecord.textContent = "SALVAR";
       }
     });
 
@@ -519,6 +630,10 @@
     document.addEventListener("keydown", (e) => {
       const tag = document.activeElement && document.activeElement.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (!recordModal.hidden) {
+        if (e.key === "Escape") closeRecordModal();
+        return;
+      }
       if (!settingsModal.hidden) {
         if (e.key === "Escape") closeSettings();
         return;
@@ -546,6 +661,8 @@
     updateTimerUI();
     updateRadioUI();
     renderTasks();
+    renderRanking(ranking.entries, ranking.mode);
+    ranking.fetchRanking().then(({ entries, mode: rMode }) => renderRanking(entries, rMode));
     scene.start((bins) => radio.getSpectrum(bins));
   });
 })();

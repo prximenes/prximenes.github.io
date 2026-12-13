@@ -1,0 +1,9 @@
+name = "pomodoro-ranking"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Após criar o KV Namespace no Cloudflare, cole o ID abaixo:
+# npx wrangler kv namespace create RANKING_KV
+[[kv_namespaces]]
+binding = "RANKING_KV"
+id = "SEU_KV_NAMESPACE_ID_AQUI"

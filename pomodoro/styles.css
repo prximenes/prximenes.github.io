@@ -803,6 +803,89 @@ html[data-theme="gameboy"] .pixel-input {
   color: var(--primary);
 }
 
+/* Ranking Card */
+.ranking-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ranking-empty {
+  color: var(--text-muted);
+  font-size: 18px;
+  text-align: center;
+  padding: 8px 4px;
+}
+
+.ranking-item {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-alt);
+  border: 2px solid var(--border);
+  padding: 5px 10px;
+}
+
+.ranking-pos {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.ranking-item.is-top1 .ranking-pos {
+  color: #fbbf24;
+}
+
+.ranking-item.is-top2 .ranking-pos {
+  color: #cbd5e1;
+}
+
+.ranking-item.is-top3 .ranking-pos {
+  color: #f59e0b;
+}
+
+.ranking-name {
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking-score {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--accent);
+}
+
+html[data-theme="gameboy"] .ranking-score {
+  color: var(--text);
+}
+
+.record-score-line {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+
+.record-score-line strong {
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  color: var(--accent);
+}
+
+html[data-theme="gameboy"] .record-score-line strong {
+  color: var(--text);
+}
+
+.record-error {
+  margin: 0;
+  color: var(--primary);
+  font-size: 18px;
+}
+
 /* Footer & Subtle Coffee / Pix Note */
 .site-footer {
   display: flex;

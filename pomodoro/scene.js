@@ -646,6 +646,7 @@
             localStorage.setItem(HI_STORAGE_KEY, String(g.hiScore));
           } catch (_) {}
           if (this.sfx.onHit) this.sfx.onHit();
+          if (this.sfx.onGameOver) this.sfx.onGameOver(g.score);
           break;
         }
       }
