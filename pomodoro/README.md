@@ -120,9 +120,10 @@ Ficam ativas em paralelo a qualquer estação enquanto a rádio está ligada:
 
 ## 6. Temas e Estilo Pixel Art (`styles.css`)
 
-Os 3 temas são controlados pelo atributo `data-theme` no `<html>`:
+Os 4 temas são controlados pelo atributo `data-theme` no `<html>`:
 - `lofi-night` (padrão) — tons índigo/violeta noturnos com acentos coral e amarelo.
 - `cafe-warm` — tons café/marrom quente com acentos terracota e dourado.
 - `gameboy` — paleta clássica de 4 tons de verde oliva (`#0f380f`, `#306230`, `#8bac0f`, `#9bbc0f`).
+- `christmas` — clima natalino em verde-pinheiro, vermelho e dourado, com neve na janela, pisca-pisca, mini árvore de Natal, gorro de Papai Noel no gatinho e caixas de presente no mini-game.
 
 O efeito 3D retrô dos painéis e botões usa `border` sólida + múltiplas `box-shadow` sem desfoque (`inset` para luz/sombra interna e deslocamento rígido para sombra projetada), com `transform: translateY(3px)` no estado `:active`.

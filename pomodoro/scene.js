@@ -147,6 +147,39 @@
       hudText: "#9bbc0f",
       hudAccent: "#9bbc0f",
     },
+    christmas: {
+      wall: "#183628",
+      wallShade: "#10261c",
+      desk: "#542d22",
+      deskTop: "#733e2f",
+      deskEdge: "#381c14",
+      skyFocus: "#0b1a2e",
+      skyBreak: "#1b2847",
+      moon: "#fef08a",
+      star: "#ffffff",
+      city: "#10233a",
+      cityLit: "#fbbf24",
+      windowFrame: "#6b2222",
+      rain: "#ffffff",
+      lamp: "#fbbf24",
+      lampGlow: "rgba(251, 191, 36, 0.16)",
+      monitor: "#2b1d1c",
+      screen: "#0f2419",
+      screenText: "#4ade80",
+      mug: "#dc2626",
+      steam: "#f8fafc",
+      cat: "#f4a261",
+      catDark: "#d97736",
+      catEye: "#0b1a2e",
+      radio: "#b91c1c",
+      note: "#fbbf24",
+      eqBar: "#22c55e",
+      eqPeak: "#ef4444",
+      eqBg: "#0a1812",
+      hudBg: "rgba(10, 24, 18, 0.82)",
+      hudText: "#f8fafc",
+      hudAccent: "#fbbf24",
+    },
   };
 
   class PixelSceneRenderer {
@@ -177,6 +210,13 @@
         x: 14 + Math.floor(Math.random() * 68),
         y: 8 + Math.floor(Math.random() * 44),
         speed: 1 + (Math.random() > 0.5 ? 1 : 0),
+      }));
+
+      this.snowFlakes = Array.from({ length: 22 }, () => ({
+        x: 14 + Math.random() * 68,
+        y: 9 + Math.random() * 42,
+        speed: 0.16 + Math.random() * 0.18,
+        drift: Math.random() * Math.PI * 2,
       }));
 
       this.stars = [
@@ -373,8 +413,20 @@
         }
       });
 
-      // Rain inside window if rain active
-      if (this.state.rainLevel > 0.04) {
+      // Rain or Christmas Snow inside window
+      if (this.state.theme === "christmas") {
+        this.snowFlakes.forEach((s) => {
+          s.y += s.speed;
+          s.x += Math.sin(f * 0.25 + s.drift) * 0.12;
+          if (s.y > 51) {
+            s.y = 9;
+            s.x = 14 + Math.random() * 68;
+          }
+          if (s.x < 13) s.x = 83;
+          if (s.x > 83) s.x = 14;
+          this.px(s.x, s.y, 1, 1, "#ffffff");
+        });
+      } else if (this.state.rainLevel > 0.04) {
         const count = Math.max(4, Math.floor(this.rainDrops.length * this.state.rainLevel));
         for (let i = 0; i < count; i++) {
           const d = this.rainDrops[i];
@@ -391,6 +443,35 @@
       // Window crossbars
       this.px(48, 9, 2, 44, p.windowFrame);
       this.px(13, 30, 72, 2, p.windowFrame);
+
+      // Christmas festive lights & mini tree on shelf
+      if (this.state.theme === "christmas") {
+        const lightColors = ["#ef4444", "#fbbf24", "#4ade80", "#38bdf8"];
+        // String of twinkling fairy lights across the top
+        this.px(0, 3, 160, 1, "#0b1a12");
+        for (let lx = 4; lx < 158; lx += 8) {
+          const idx = (Math.floor(lx / 8) + Math.floor(f / 4)) % lightColors.length;
+          const drop = (Math.floor(lx / 8) % 2 === 0) ? 4 : 5;
+          this.px(lx, drop, 2, 2, lightColors[idx]);
+        }
+
+        // Mini pixel Christmas tree on right side of desk/wall
+        const tx = 145;
+        const ty = 44;
+        this.px(tx + 4, ty + 16, 3, 4, "#78350f"); // trunk
+        this.px(tx, ty + 12, 11, 4, "#15803d");
+        this.px(tx + 1, ty + 8, 9, 4, "#16a34a");
+        this.px(tx + 2, ty + 4, 7, 4, "#15803d");
+        this.px(tx + 4, ty + 1, 3, 3, "#22c55e");
+        // Gold star on top
+        this.px(tx + 5, ty - 1, 1, 2, "#fbbf24");
+        this.px(tx + 4, ty, 3, 1, "#fbbf24");
+        // Twinkling ornaments
+        this.px(tx + 3, ty + 6, 1, 1, f % 6 < 3 ? "#ef4444" : "#fbbf24");
+        this.px(tx + 7, ty + 9, 1, 1, f % 6 < 3 ? "#fbbf24" : "#38bdf8");
+        this.px(tx + 2, ty + 13, 1, 1, f % 6 < 3 ? "#38bdf8" : "#ef4444");
+        this.px(tx + 8, ty + 13, 1, 1, f % 6 < 3 ? "#ef4444" : "#fbbf24");
+      }
     }
 
     // --- Focus Mode: Cozy Study Desk ---
@@ -471,6 +552,13 @@
       this.px(cx + 1, cy, 9, 6, p.cat);
       this.px(cx + 1, cy - 2, 2, 2, p.cat);
       this.px(cx + 8, cy - 2, 2, 2, p.cat);
+      if (this.state.theme === "christmas") {
+        // Tiny pixel Santa hat
+        this.px(cx + 1, cy - 2, 9, 2, "#f8fafc");
+        this.px(cx + 2, cy - 4, 6, 2, "#dc2626");
+        this.px(cx + 3, cy - 6, 4, 2, "#dc2626");
+        this.px(cx + 7, cy - 5, 2, 2, "#f8fafc");
+      }
       const blinking = f % 18 === 0;
       if (blinking) {
         this.px(cx + 3, cy + 3, 2, 1, p.catEye);
@@ -511,11 +599,17 @@
       // Spawn obstacles
       g.spawnTimer -= dt;
       if (g.spawnTimer <= 0) {
-        const types = [
-          { kind: "mug", w: 8, h: 8 },
-          { kind: "books", w: 10, h: 9 },
-          { kind: "plant", w: 7, h: 10 },
-        ];
+        const types = this.state.theme === "christmas"
+          ? [
+              { kind: "gift", w: 9, h: 9 },
+              { kind: "mug", w: 8, h: 8 },
+              { kind: "books", w: 10, h: 9 },
+            ]
+          : [
+              { kind: "mug", w: 8, h: 8 },
+              { kind: "books", w: 10, h: 9 },
+              { kind: "plant", w: 7, h: 10 },
+            ];
         const chosen = types[Math.floor(Math.random() * types.length)];
         g.obstacles.push({
           x: 164,
@@ -577,6 +671,13 @@
       // Ears
       this.px(cx + 5, cy - 1, 2, 2, p.cat);
       this.px(cx + 11, cy - 1, 2, 2, p.cat);
+      if (this.state.theme === "christmas") {
+        // Tiny pixel Santa hat flowing back while running
+        this.px(cx + 5, cy - 1, 8, 2, "#f8fafc");
+        this.px(cx + 5, cy - 3, 6, 2, "#dc2626");
+        this.px(cx + 4, cy - 5, 4, 2, "#dc2626");
+        this.px(cx + 2, cy - 4, 2, 2, "#f8fafc");
+      }
 
       // Eyes
       if (g.status === "gameover") {
@@ -611,7 +712,14 @@
       const x = Math.floor(ob.x);
       const y = Math.floor(this.game.groundY - ob.h);
 
-      if (ob.kind === "mug") {
+      if (ob.kind === "gift") {
+        // Festive pixel gift box with gold ribbon
+        this.px(x, y + 2, 9, 7, "#dc2626");
+        this.px(x + 4, y + 2, 1, 7, "#fbbf24");
+        this.px(x, y + 5, 9, 1, "#fbbf24");
+        this.px(x + 2, y, 2, 2, "#fbbf24");
+        this.px(x + 5, y, 2, 2, "#fbbf24");
+      } else if (ob.kind === "mug") {
         this.px(x, y, 7, 8, p.mug);
         this.px(x + 7, y + 2, 2, 4, p.mug);
         this.px(x + 2, y - 3 + (this.frame % 2), 1, 2, p.steam);

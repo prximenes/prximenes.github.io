@@ -80,6 +80,32 @@ html[data-theme="gameboy"] {
   --led-on: #9bbc0f;
 }
 
+html[data-theme="christmas"] {
+  --bg: #0d2118;
+  --bg-grid: rgba(254, 240, 138, 0.08);
+  --panel: #153324;
+  --panel-alt: #1d4431;
+  --screen: #0a1812;
+  --border: #07110c;
+  --border-light: #35664b;
+  --shadow: #050c08;
+
+  --text: #f8fafc;
+  --text-muted: #b7d8c5;
+
+  --primary: #dc2626;
+  --primary-dark: #991b1b;
+  --primary-text: #ffffff;
+
+  --accent: #fbbf24;
+  --accent-dark: #b45309;
+  --accent-text: #142218;
+
+  --success: #4ade80;
+  --led-off: #2d5941;
+  --led-on: #fbbf24;
+}
+
 * {
   box-sizing: border-box;
 }

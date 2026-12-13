@@ -152,7 +152,7 @@
 
     // --- Theme ---
     function applyTheme(themeId) {
-      const valid = ["lofi-night", "cafe-warm", "gameboy"].includes(themeId)
+      const valid = ["lofi-night", "cafe-warm", "gameboy", "christmas"].includes(themeId)
         ? themeId
         : "lofi-night";
       document.documentElement.setAttribute("data-theme", valid);
