@@ -105,6 +105,8 @@
     const taskInput = document.getElementById("taskInput");
     const taskList = document.getElementById("taskList");
     const btnClearDone = document.getElementById("btnClearDone");
+    const btnCopyPix = document.getElementById("btnCopyPix");
+    const pixKeyEl = document.getElementById("pixKey");
 
     // Settings modal elements
     const settingsModal = document.getElementById("settingsModal");
@@ -433,6 +435,31 @@
       saveTasks();
       renderTasks();
     });
+
+    // --- Pix Copy Button ---
+    if (btnCopyPix && pixKeyEl) {
+      let pixResetTimer = null;
+      btnCopyPix.addEventListener("click", async () => {
+        const key = pixKeyEl.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(key);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = key;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        btnCopyPix.textContent = "✓ PIX COPIADO!";
+        if (pixResetTimer) clearTimeout(pixResetTimer);
+        pixResetTimer = window.setTimeout(() => {
+          btnCopyPix.textContent = "☕ COPIAR PIX";
+        }, 2200);
+      });
+    }
 
     // --- Settings Modal ---
     function openSettings() {
