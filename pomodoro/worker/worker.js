@@ -12,6 +12,7 @@
 const ALLOWED_ORIGINS = [
   "https://pedrorafael.dev",
   "https://www.pedrorafael.dev",
+  "https://study.pedrorafael.dev",
   "https://prximenes.github.io",
 ];
 

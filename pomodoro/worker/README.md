@@ -23,3 +23,12 @@ npx wrangler deploy
 ```
 
 Depois cole a URL gerada em `RANKING_API_URL` dentro de `pomodoro/ranking.js` e faça commit/push!
+
+---
+
+## Subdomínio `https://study.pedrorafael.dev` (Proxy transparente)
+
+1. Em **Workers & Pages → Create → Create Worker**, crie um Worker chamado `study-proxy`.
+2. Clique em **Edit code**, cole o conteúdo de `pomodoro/worker/study-proxy.js` e clique em **Deploy**.
+3. Vá em **Settings → Domains & Routes → Add → Custom Domain** e digite `study.pedrorafael.dev` (o Cloudflare cria o DNS e o certificado SSL automaticamente!).
+4. Atualize também o código do Worker `pomodoro-ranking` com o `pomodoro/worker/worker.js` atualizado (para liberar CORS para `https://study.pedrorafael.dev`).
