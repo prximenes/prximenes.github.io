@@ -127,3 +127,9 @@ Os 4 temas são controlados pelo atributo `data-theme` no `<html>`:
 - `christmas` — clima natalino em verde-pinheiro, vermelho e dourado, com neve na janela, pisca-pisca, mini árvore de Natal, gorro de Papai Noel no gatinho e caixas de presente no mini-game.
 
 O efeito 3D retrô dos painéis e botões usa `border` sólida + múltiplas `box-shadow` sem desfoque (`inset` para luz/sombra interna e deslocamento rígido para sombra projetada), com `transform: translateY(3px)` no estado `:active`.
+
+---
+
+## 7. Desenvolvimento Assistido por IA
+
+Este projeto foi desenvolvido com auxílio de Inteligência Artificial utilizando o **Google Antigravity** com o modelo **Gemini 4 Neon**, sob direção, revisão e testes humanos.
