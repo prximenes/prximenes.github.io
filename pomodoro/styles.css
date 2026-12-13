@@ -315,6 +315,11 @@ html[data-theme="gameboy"] .scene-badge {
   image-rendering: crisp-edges;
 }
 
+#pixelScene.is-playable {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .tomato-row {
   display: flex;
   align-items: center;
@@ -772,62 +777,50 @@ html[data-theme="gameboy"] .pixel-input {
   color: var(--primary);
 }
 
-/* Footer & Subtle Coffee / Pix Bar */
+/* Footer & Subtle Coffee / Pix Note */
 .site-footer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   color: var(--text-muted);
   font-size: 17px;
   padding-top: 6px;
-}
-
-.coffee-bar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 5px 10px;
-  background: var(--panel);
-  border: 2px solid var(--border);
-  font-size: 17px;
-}
-
-.pix-key {
-  background: var(--screen);
-  color: var(--accent);
-  border: 1px solid var(--border);
-  padding: 0 5px;
-  font-family: var(--font-retro);
-  font-size: 17px;
-}
-
-html[data-theme="gameboy"] .pix-key {
-  color: #9bbc0f;
-}
-
-.pix-copy-btn {
-  appearance: none;
-  font-family: var(--font-pixel);
-  font-size: 7px;
-  padding: 4px 6px;
-  background: var(--panel-alt);
-  color: var(--text);
-  border: 2px solid var(--border);
-  cursor: pointer;
-}
-
-.pix-copy-btn:hover {
-  background: var(--accent);
-  color: var(--accent-text);
+  text-align: center;
 }
 
 .footer-links {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.coffee-note {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.pix-key {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.pix-key:hover {
+  color: var(--accent);
+}
+
+html[data-theme="gameboy"] .pix-key:hover {
+  color: var(--text);
+}
+
+.pix-feedback {
+  color: var(--success);
+  margin-left: 4px;
 }
 
 .footer-link {

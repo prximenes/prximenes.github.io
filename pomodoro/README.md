@@ -110,7 +110,7 @@ Ficam ativas em paralelo a qualquer estação enquanto a rádio está ligada:
 - **Canvas da Cena (`#pixelScene`, `160×90`):** desenhado em baixa resolução com `ctx.imageSmoothingEnabled = false` e ampliado via CSS (`image-rendering: pixelated`) para manter pixels nítidos. Atualiza em ~9 FPS (`110 ms` por quadro) para dar ritmo clássico de animação 8-bit.
 - **Reatividade ao Estado (`scene.setState(...)`):**
   - `theme`: troca toda a paleta de cores (`PALETTES["lofi-night" | "cafe-warm" | "gameboy"]`).
-  - `mode`: em pausa (`short`/`long`), o céu fica mais quente, o monitor exibe um coração pixelado e o gato fecha os olhos com `"z"` flutuando.
+  - `mode`: em foco exibe a mesa de estudos completa; em pausa (`short`/`long`), o cenário vira um **mini-game estilo Chrome Dino** com o gatinho correndo pela mesa e pulando xícaras, pilhas de livros e vasinhos (clique/toque no canvas ou `↑`/`W`, com recorde salvo em `pixel_pomodoro_hi_v1` e efeitos sonoros 8-bit).
   - `isRunning`: alterna o cursor piscante no monitor durante o foco.
   - `radioPlaying`: acende o LED do rádio na mesa e faz notas musicais subirem.
   - `rainLevel`: desenha gotas de chuva caindo na janela proporcionalmente ao slider de chuva.

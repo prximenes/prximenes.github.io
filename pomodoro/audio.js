@@ -889,6 +889,49 @@
       });
     }
 
+    // Soft 8-bit jump sound for break mini-game
+    playJumpSfx() {
+      this.ensureContext();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+
+    // Soft 8-bit bump sound on game over
+    playHitSfx() {
+      this.ensureContext();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.16);
+
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 900;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+
     getSpectrum(bins) {
       if (!this.analyser || !this.isPlaying) {
         return new Uint8Array(bins);

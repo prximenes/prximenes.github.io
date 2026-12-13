@@ -19,8 +19,8 @@
 
   const MODE_LABELS = {
     focus: { badge: "● MODO FOCO", title: "Foco" },
-    short: { badge: "● PAUSA CURTA", title: "Pausa Curta" },
-    long: { badge: "● PAUSA LONGA", title: "Pausa Longa" },
+    short: { badge: "● PAUSA CURTA · MINI-GAME ↑", title: "Pausa Curta" },
+    long: { badge: "● PAUSA LONGA · MINI-GAME ↑", title: "Pausa Longa" },
   };
 
   const TOMATO_SVG = `
@@ -105,8 +105,9 @@
     const taskInput = document.getElementById("taskInput");
     const taskList = document.getElementById("taskList");
     const btnClearDone = document.getElementById("btnClearDone");
-    const btnCopyPix = document.getElementById("btnCopyPix");
     const pixKeyEl = document.getElementById("pixKey");
+    const pixFeedbackEl = document.getElementById("pixFeedback");
+    const pixelSceneCanvas = document.getElementById("pixelScene");
 
     // Settings modal elements
     const settingsModal = document.getElementById("settingsModal");
@@ -124,8 +125,12 @@
     // Engines
     const radio = new window.PixelRadioEngine();
     const scene = new window.PixelSceneRenderer(
-      document.getElementById("pixelScene"),
-      document.getElementById("eqCanvas")
+      pixelSceneCanvas,
+      document.getElementById("eqCanvas"),
+      {
+        onJump: () => config.alarmSound && radio.playJumpSfx(),
+        onHit: () => config.alarmSound && radio.playHitSfx(),
+      }
     );
 
     // State
@@ -212,6 +217,7 @@
         : "Pixel Pomodoro — Foco & Rádio Lo-Fi";
 
       scene.setState({ mode, isRunning });
+      pixelSceneCanvas.classList.toggle("is-playable", mode !== "focus");
       renderTomatoes();
     }
 
@@ -436,10 +442,10 @@
       renderTasks();
     });
 
-    // --- Pix Copy Button ---
-    if (btnCopyPix && pixKeyEl) {
+    // --- Discrete Pix Click-to-Copy ---
+    if (pixKeyEl && pixFeedbackEl) {
       let pixResetTimer = null;
-      btnCopyPix.addEventListener("click", async () => {
+      pixKeyEl.addEventListener("click", async () => {
         const key = pixKeyEl.textContent.trim();
         try {
           await navigator.clipboard.writeText(key);
@@ -453,13 +459,20 @@
           document.execCommand("copy");
           document.body.removeChild(ta);
         }
-        btnCopyPix.textContent = "✓ COPIADO";
+        pixFeedbackEl.textContent = "(copiado!)";
         if (pixResetTimer) clearTimeout(pixResetTimer);
         pixResetTimer = window.setTimeout(() => {
-          btnCopyPix.textContent = "COPIAR";
+          pixFeedbackEl.textContent = "";
         }, 2000);
       });
     }
+
+    // --- Break Mini-Game Canvas Click/Tap ---
+    pixelSceneCanvas.addEventListener("pointerdown", () => {
+      if (mode !== "focus") {
+        scene.jumpOrStartGame();
+      }
+    });
 
     // --- Settings Modal ---
     function openSettings() {
@@ -508,6 +521,12 @@
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (!settingsModal.hidden) {
         if (e.key === "Escape") closeSettings();
+        return;
+      }
+
+      if (mode !== "focus" && (e.code === "ArrowUp" || e.code === "KeyW")) {
+        e.preventDefault();
+        scene.jumpOrStartGame();
         return;
       }
 

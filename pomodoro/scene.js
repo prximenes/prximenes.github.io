@@ -1,6 +1,52 @@
 (() => {
   "use strict";
 
+  const HI_STORAGE_KEY = "pixel_pomodoro_hi_v1";
+
+  // Crisp 3x5 pixel bitmap font for mini-game HUD
+  const PIXEL_FONT = {
+    "0": ["111", "101", "101", "101", "111"],
+    "1": ["010", "110", "010", "010", "111"],
+    "2": ["111", "001", "111", "100", "111"],
+    "3": ["111", "001", "111", "001", "111"],
+    "4": ["101", "101", "111", "001", "001"],
+    "5": ["111", "100", "111", "001", "111"],
+    "6": ["111", "100", "111", "101", "111"],
+    "7": ["111", "001", "010", "010", "010"],
+    "8": ["111", "101", "111", "101", "111"],
+    "9": ["111", "101", "111", "001", "111"],
+    A: ["010", "101", "111", "101", "101"],
+    B: ["110", "101", "110", "101", "110"],
+    C: ["111", "100", "100", "100", "111"],
+    D: ["110", "101", "101", "101", "110"],
+    E: ["111", "100", "110", "100", "111"],
+    F: ["111", "100", "110", "100", "100"],
+    G: ["111", "100", "101", "101", "111"],
+    H: ["101", "101", "111", "101", "101"],
+    I: ["111", "010", "010", "010", "111"],
+    J: ["001", "001", "001", "101", "111"],
+    K: ["101", "101", "110", "101", "101"],
+    L: ["100", "100", "100", "100", "111"],
+    M: ["101", "111", "111", "101", "101"],
+    N: ["111", "101", "101", "101", "101"],
+    O: ["111", "101", "101", "101", "111"],
+    P: ["111", "101", "111", "100", "100"],
+    Q: ["111", "101", "101", "111", "001"],
+    R: ["110", "101", "110", "101", "101"],
+    S: ["111", "100", "111", "001", "111"],
+    T: ["111", "010", "010", "010", "010"],
+    U: ["101", "101", "101", "101", "111"],
+    V: ["101", "101", "101", "101", "010"],
+    W: ["101", "101", "111", "111", "101"],
+    X: ["101", "101", "010", "101", "101"],
+    Y: ["101", "101", "010", "010", "010"],
+    Z: ["111", "001", "010", "100", "111"],
+    "!": ["010", "010", "010", "000", "010"],
+    "/": ["001", "001", "010", "100", "100"],
+    "^": ["010", "101", "010", "010", "010"],
+    " ": ["000", "000", "000", "000", "000"],
+  };
+
   const PALETTES = {
     "lofi-night": {
       wall: "#252040",
@@ -31,6 +77,9 @@
       eqBar: "#4ade80",
       eqPeak: "#facc15",
       eqBg: "#121022",
+      hudBg: "rgba(18, 16, 34, 0.78)",
+      hudText: "#f3efff",
+      hudAccent: "#facc15",
     },
     "cafe-warm": {
       wall: "#473228",
@@ -61,6 +110,9 @@
       eqBar: "#e9c46a",
       eqPeak: "#e76f51",
       eqBg: "#231611",
+      hudBg: "rgba(35, 22, 17, 0.8)",
+      hudText: "#fdf3e7",
+      hudAccent: "#e9c46a",
     },
     gameboy: {
       wall: "#8bac0f",
@@ -91,11 +143,14 @@
       eqBar: "#8bac0f",
       eqPeak: "#9bbc0f",
       eqBg: "#0f380f",
+      hudBg: "rgba(15, 56, 15, 0.85)",
+      hudText: "#9bbc0f",
+      hudAccent: "#9bbc0f",
     },
   };
 
   class PixelSceneRenderer {
-    constructor(sceneCanvas, eqCanvas) {
+    constructor(sceneCanvas, eqCanvas, sfxCallbacks = {}) {
       this.canvas = sceneCanvas;
       this.ctx = sceneCanvas.getContext("2d");
       this.ctx.imageSmoothingEnabled = false;
@@ -103,6 +158,8 @@
       this.eqCanvas = eqCanvas;
       this.eqCtx = eqCanvas.getContext("2d");
       this.eqCtx.imageSmoothingEnabled = false;
+
+      this.sfx = sfxCallbacks;
 
       this.state = {
         theme: "lofi-night",
@@ -114,6 +171,8 @@
 
       this.frame = 0;
       this.lastTick = 0;
+      this.lastRaf = 0;
+
       this.rainDrops = Array.from({ length: 18 }, () => ({
         x: 14 + Math.floor(Math.random() * 68),
         y: 8 + Math.floor(Math.random() * 44),
@@ -129,20 +188,99 @@
         { x: 22, y: 54, life: 0 },
         { x: 28, y: 48, life: 12 },
       ];
+
+      // Break mini-game (Cat Runner on the desk)
+      let savedHi = 0;
+      try {
+        savedHi = Number(localStorage.getItem(HI_STORAGE_KEY)) || 0;
+      } catch (_) {}
+
+      this.game = {
+        status: "idle", // idle | playing | gameover
+        groundY: 64,
+        catX: 24,
+        catY: 64,
+        catVy: 0,
+        onGround: true,
+        speed: 68,
+        distance: 0,
+        score: 0,
+        hiScore: savedHi,
+        scrollX: 0,
+        spawnTimer: 1.0,
+        obstacles: [],
+      };
     }
 
     setState(partial) {
+      const prevMode = this.state.mode;
       Object.assign(this.state, partial);
+      if (prevMode !== this.state.mode && this.state.mode === "focus") {
+        this.resetGame();
+      }
+    }
+
+    isBreakMode() {
+      return this.state.mode !== "focus";
+    }
+
+    isGameActive() {
+      return this.isBreakMode() && this.game.status === "playing";
+    }
+
+    resetGame() {
+      this.game.status = "idle";
+      this.game.catY = this.game.groundY;
+      this.game.catVy = 0;
+      this.game.onGround = true;
+      this.game.speed = 68;
+      this.game.distance = 0;
+      this.game.score = 0;
+      this.game.scrollX = 0;
+      this.game.spawnTimer = 0.9;
+      this.game.obstacles = [];
+    }
+
+    jumpOrStartGame() {
+      if (!this.isBreakMode()) return false;
+
+      if (this.game.status === "idle" || this.game.status === "gameover") {
+        this.resetGame();
+        this.game.status = "playing";
+        this.game.catVy = -172;
+        this.game.onGround = false;
+        if (this.sfx.onJump) this.sfx.onJump();
+        return true;
+      }
+
+      if (this.game.status === "playing" && this.game.onGround) {
+        this.game.catVy = -172;
+        this.game.onGround = false;
+        if (this.sfx.onJump) this.sfx.onJump();
+        return true;
+      }
+
+      return false;
     }
 
     start(getSpectrumFn) {
       this.getSpectrumFn = getSpectrumFn;
       const loop = (ts) => {
+        const dt = this.lastRaf ? Math.min(0.05, (ts - this.lastRaf) / 1000) : 0.016;
+        this.lastRaf = ts;
+
         if (ts - this.lastTick >= 110) {
           this.lastTick = ts;
           this.frame++;
-          this.drawScene();
         }
+
+        if (this.isBreakMode()) {
+          this.updateGame(dt);
+          this.drawBreakGame();
+        } else {
+          this.drawFocusScene();
+        }
+
         this.drawEqualizer();
         requestAnimationFrame(loop);
       };
@@ -154,25 +292,43 @@
       this.ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
     }
 
-    drawScene() {
-      const p = PALETTES[this.state.theme] || PALETTES["lofi-night"];
-      const isBreak = this.state.mode !== "focus";
+    drawText(text, x, y, color) {
+      const str = String(text).toUpperCase();
+      let cx = Math.floor(x);
+      const cy = Math.floor(y);
+      this.ctx.fillStyle = color;
+      for (let i = 0; i < str.length; i++) {
+        const glyph = PIXEL_FONT[str[i]] || PIXEL_FONT[" "];
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col < 3; col++) {
+            if (glyph[row][col] === "1") {
+              this.ctx.fillRect(cx + col, cy + row, 1, 1);
+            }
+          }
+        }
+        cx += 4;
+      }
+    }
+
+    measureText(text) {
+      return Math.max(0, String(text).length * 4 - 1);
+    }
+
+    // Shared Room Backdrop (Wall, Shelf, Window, Stars, Moon, City, Rain)
+    drawRoomBackdrop(p, isBreak) {
       const f = this.frame;
 
-      // Wall background
       this.px(0, 0, 160, 90, p.wall);
       this.px(0, 56, 160, 10, p.wallShade);
 
-      // Bookshelf / poster on right wall
+      // Bookshelf on right wall
       this.px(100, 10, 48, 22, p.windowFrame);
       this.px(102, 12, 44, 18, p.wallShade);
-      // Little pixel books
       this.px(104, 18, 4, 12, p.mug);
       this.px(109, 20, 4, 10, p.lamp);
       this.px(114, 17, 5, 13, p.radio);
       this.px(120, 21, 4, 9, p.cat);
       this.px(126, 19, 4, 11, p.screenText);
-      // Tiny potted plant on shelf
       this.px(136, 24, 6, 6, p.mug);
       this.px(137, 20, 4, 4, p.screenText);
       this.px(135, 22, 2, 2, p.screenText);
@@ -222,8 +378,8 @@
         const count = Math.max(4, Math.floor(this.rainDrops.length * this.state.rainLevel));
         for (let i = 0; i < count; i++) {
           const d = this.rainDrops[i];
-          d.y += d.speed * 2;
-          d.x -= 1;
+          d.y += d.speed * 0.5;
+          d.x -= 0.25;
           if (d.y > 51 || d.x < 13) {
             d.y = 9 + Math.floor(Math.random() * 8);
             d.x = 16 + Math.floor(Math.random() * 68);
@@ -235,18 +391,25 @@
       // Window crossbars
       this.px(48, 9, 2, 44, p.windowFrame);
       this.px(13, 30, 72, 2, p.windowFrame);
+    }
+
+    // --- Focus Mode: Cozy Study Desk ---
+    drawFocusScene() {
+      const p = PALETTES[this.state.theme] || PALETTES["lofi-night"];
+      const f = this.frame;
+
+      this.drawRoomBackdrop(p, false);
 
       // Desk surface
       this.px(0, 64, 160, 5, p.deskTop);
       this.px(0, 69, 160, 3, p.deskEdge);
       this.px(0, 72, 160, 18, p.desk);
 
-      // Desk Lamp (right side)
+      // Desk Lamp
       this.px(138, 61, 10, 3, p.monitor);
       this.px(142, 46, 2, 15, p.monitor);
       this.px(133, 44, 11, 2, p.monitor);
       this.px(129, 44, 8, 5, p.lamp);
-      // Warm light cone
       this.ctx.fillStyle = p.lampGlow;
       this.ctx.beginPath();
       this.ctx.moveTo(129, 49);
@@ -256,47 +419,36 @@
       this.ctx.closePath();
       this.ctx.fill();
 
-      // Retro Monitor (center)
+      // Retro Monitor
       this.px(64, 38, 36, 23, p.monitor);
       this.px(67, 41, 30, 17, p.screen);
       this.px(78, 61, 8, 3, p.monitor);
       this.px(73, 63, 18, 2, p.windowFrame);
 
-      // Monitor screen content
-      if (isBreak) {
-        // Cozy pixel heart on break
-        this.px(79, 46, 2, 2, p.mug);
-        this.px(83, 46, 2, 2, p.mug);
-        this.px(78, 48, 8, 2, p.mug);
-        this.px(79, 50, 6, 2, p.mug);
-        this.px(81, 52, 2, 2, p.mug);
-      } else {
-        // Code lines + blinking cursor
-        this.px(70, 44, 12, 2, p.screenText);
-        this.px(70, 48, 18, 2, p.screenText);
-        this.px(70, 52, 9, 2, p.screenText);
-        if (this.state.isRunning && f % 4 < 2) {
-          this.px(81, 52, 3, 2, p.lamp);
-        }
+      // Code lines + blinking cursor
+      this.px(70, 44, 12, 2, p.screenText);
+      this.px(70, 48, 18, 2, p.screenText);
+      this.px(70, 52, 9, 2, p.screenText);
+      if (this.state.isRunning && f % 4 < 2) {
+        this.px(81, 52, 3, 2, p.lamp);
       }
 
-      // Keyboard in front of monitor
+      // Keyboard
       this.px(68, 66, 28, 3, p.windowFrame);
       this.px(70, 67, 24, 1, p.wallShade);
 
-      // Pixel Radio on left side of desk
+      // Pixel Radio
       this.px(14, 52, 22, 12, p.radio);
       this.px(16, 54, 10, 5, p.screen);
       this.px(28, 55, 5, 5, p.windowFrame);
       this.px(17, 61, 3, 2, this.state.radioPlaying ? p.screenText : p.wallShade);
-      // Antenna
       this.px(16, 46, 1, 6, p.steam);
 
-      // Floating musical notes if radio is playing
+      // Floating musical notes
       if (this.state.radioPlaying) {
         this.notes.forEach((n, idx) => {
           const offset = (f + idx * 8) % 18;
-          const nx = 18 + idx * 9 + ((offset % 4 < 2) ? 0 : 1);
+          const nx = 18 + idx * 9 + (offset % 4 < 2 ? 0 : 1);
           const ny = 48 - offset;
           this.px(nx, ny, 2, 2, p.note);
           this.px(nx + 1, ny - 3, 1, 3, p.note);
@@ -307,42 +459,224 @@
       // Steaming Coffee Mug
       this.px(108, 56, 8, 8, p.mug);
       this.px(116, 58, 2, 4, p.mug);
-      // Animated steam
       const sShift = f % 6;
       this.px(110 + (sShift % 2), 52 - (sShift % 3), 1, 2, p.steam);
       this.px(113 - (sShift % 2), 50 - ((sShift + 2) % 3), 1, 2, p.steam);
 
-      // Cute Pixel Cat on desk (left-center)
+      // Cute Pixel Cat sitting on desk
       const cx = 42;
       const cy = 53;
-      // Body
       this.px(cx, cy + 4, 12, 7, p.cat);
       this.px(cx + 2, cy + 6, 8, 5, p.catDark);
-      // Head
       this.px(cx + 1, cy, 9, 6, p.cat);
-      // Ears
       this.px(cx + 1, cy - 2, 2, 2, p.cat);
       this.px(cx + 8, cy - 2, 2, 2, p.cat);
-      // Eyes (blink or sleep on break)
       const blinking = f % 18 === 0;
-      if (isBreak || blinking) {
+      if (blinking) {
         this.px(cx + 3, cy + 3, 2, 1, p.catEye);
         this.px(cx + 7, cy + 3, 2, 1, p.catEye);
       } else {
         this.px(cx + 3, cy + 2, 1, 2, p.catEye);
         this.px(cx + 7, cy + 2, 1, 2, p.catEye);
       }
-      // Tail wag
       const tailUp = f % 8 < 4;
       this.px(cx + 12, tailUp ? cy + 5 : cy + 7, 3, 2, p.cat);
       this.px(cx + 14, tailUp ? cy + 3 : cy + 6, 2, 2, p.cat);
+    }
 
-      // Floating "z" when cat naps during break
-      if (isBreak && f % 10 < 7) {
-        const zOff = f % 6;
-        this.px(cx + 11, cy - 4 - zOff, 3, 1, p.steam);
-        this.px(cx + 12, cy - 3 - zOff, 1, 1, p.steam);
-        this.px(cx + 11, cy - 2 - zOff, 3, 1, p.steam);
+    // --- Break Mode: Cat Runner Mini-Game on the Desk ---
+    updateGame(dt) {
+      const g = this.game;
+      if (g.status !== "playing") return;
+
+      // Gravity & jump
+      g.catVy += 540 * dt;
+      g.catY += g.catVy * dt;
+      if (g.catY >= g.groundY) {
+        g.catY = g.groundY;
+        g.catVy = 0;
+        g.onGround = true;
+      }
+
+      // Speed & score progression
+      g.speed = Math.min(138, 68 + g.score * 0.12);
+      g.distance += g.speed * dt;
+      g.score = Math.floor(g.distance / 6);
+      g.scrollX = (g.scrollX + g.speed * dt) % 16;
+
+      if (g.score > g.hiScore) {
+        g.hiScore = g.score;
+      }
+
+      // Spawn obstacles
+      g.spawnTimer -= dt;
+      if (g.spawnTimer <= 0) {
+        const types = [
+          { kind: "mug", w: 8, h: 8 },
+          { kind: "books", w: 10, h: 9 },
+          { kind: "plant", w: 7, h: 10 },
+        ];
+        const chosen = types[Math.floor(Math.random() * types.length)];
+        g.obstacles.push({
+          x: 164,
+          w: chosen.w,
+          h: chosen.h,
+          kind: chosen.kind,
+        });
+        const minGap = Math.max(0.72, 1.35 - g.score * 0.002);
+        g.spawnTimer = minGap + Math.random() * 0.7;
+      }
+
+      // Move obstacles & check collisions (forgiving hitbox)
+      const catLeft = g.catX + 2;
+      const catRight = g.catX + 11;
+      const catTop = g.catY - 11;
+      const catBottom = g.catY - 1;
+
+      for (let i = g.obstacles.length - 1; i >= 0; i--) {
+        const ob = g.obstacles[i];
+        ob.x -= g.speed * dt;
+        if (ob.x + ob.w < -4) {
+          g.obstacles.splice(i, 1);
+          continue;
+        }
+
+        const obLeft = ob.x + 1;
+        const obRight = ob.x + ob.w - 1;
+        const obTop = g.groundY - ob.h + 2;
+        const obBottom = g.groundY;
+
+        if (catRight > obLeft && catLeft < obRight && catBottom > obTop && catTop < obBottom) {
+          g.status = "gameover";
+          try {
+            localStorage.setItem(HI_STORAGE_KEY, String(g.hiScore));
+          } catch (_) {}
+          if (this.sfx.onHit) this.sfx.onHit();
+          break;
+        }
+      }
+    }
+
+    drawRunningCat(p) {
+      const g = this.game;
+      const cx = Math.floor(g.catX);
+      const cy = Math.floor(g.catY - 12); // top of cat head
+      const runPhase = g.status === "playing" ? Math.floor(g.distance / 5) % 2 : 0;
+
+      // Tail (behind cat, left side)
+      const tailUp = g.status === "playing" ? runPhase === 0 : this.frame % 8 < 4;
+      this.px(cx - 3, tailUp ? cy + 4 : cy + 6, 3, 2, p.cat);
+      this.px(cx - 4, tailUp ? cy + 2 : cy + 5, 2, 2, p.cat);
+
+      // Body
+      this.px(cx, cy + 5, 11, 5, p.cat);
+      this.px(cx + 2, cy + 6, 6, 3, p.catDark);
+
+      // Head (facing right)
+      this.px(cx + 5, cy + 1, 8, 6, p.cat);
+      // Ears
+      this.px(cx + 5, cy - 1, 2, 2, p.cat);
+      this.px(cx + 11, cy - 1, 2, 2, p.cat);
+
+      // Eyes
+      if (g.status === "gameover") {
+        // Cute dizzy eyes
+        this.px(cx + 10, cy + 3, 1, 1, p.catEye);
+        this.px(cx + 11, cy + 4, 1, 1, p.catEye);
+        this.px(cx + 11, cy + 3, 1, 1, p.catEye);
+      } else {
+        this.px(cx + 10, cy + 3, 1, 2, p.catEye);
+      }
+
+      // Legs
+      if (!g.onGround) {
+        // Jumping tucked paws
+        this.px(cx + 1, cy + 10, 2, 2, p.catDark);
+        this.px(cx + 8, cy + 9, 2, 2, p.catDark);
+      } else if (g.status === "playing") {
+        if (runPhase === 0) {
+          this.px(cx + 1, cy + 10, 2, 2, p.catDark);
+          this.px(cx + 8, cy + 10, 2, 2, p.catDark);
+        } else {
+          this.px(cx + 3, cy + 10, 2, 2, p.catDark);
+          this.px(cx + 6, cy + 10, 2, 2, p.catDark);
+        }
+      } else {
+        this.px(cx + 1, cy + 10, 2, 2, p.catDark);
+        this.px(cx + 8, cy + 10, 2, 2, p.catDark);
+      }
+    }
+
+    drawObstacle(ob, p) {
+      const x = Math.floor(ob.x);
+      const y = Math.floor(this.game.groundY - ob.h);
+
+      if (ob.kind === "mug") {
+        this.px(x, y, 7, 8, p.mug);
+        this.px(x + 7, y + 2, 2, 4, p.mug);
+        this.px(x + 2, y - 3 + (this.frame % 2), 1, 2, p.steam);
+      } else if (ob.kind === "books") {
+        this.px(x, y + 5, 10, 4, p.radio);
+        this.px(x + 1, y + 6, 8, 2, p.steam);
+        this.px(x + 1, y + 1, 8, 4, p.lamp);
+        this.px(x + 2, y + 2, 6, 2, p.deskEdge);
+      } else {
+        // Potted desk cactus/plant
+        this.px(x + 1, y + 5, 5, 5, p.mug);
+        this.px(x + 2, y + 1, 3, 4, p.screenText);
+        this.px(x, y + 2, 2, 2, p.screenText);
+        this.px(x + 5, y + 2, 2, 2, p.screenText);
+      }
+    }
+
+    drawBreakGame() {
+      const p = PALETTES[this.state.theme] || PALETTES["lofi-night"];
+      const g = this.game;
+
+      this.drawRoomBackdrop(p, true);
+
+      // Scrolling wooden desk track
+      this.px(0, 64, 160, 5, p.deskTop);
+      this.px(0, 69, 160, 3, p.deskEdge);
+      this.px(0, 72, 160, 18, p.desk);
+
+      // Moving desk planks / speed lines
+      const shift = Math.floor(g.scrollX);
+      for (let x = -shift; x < 164; x += 16) {
+        this.px(x, 66, 6, 1, p.deskEdge);
+        this.px(x + 8, 76, 4, 1, p.deskEdge);
+      }
+
+      // Draw obstacles
+      g.obstacles.forEach((ob) => this.drawObstacle(ob, p));
+
+      // Draw running cat
+      this.drawRunningCat(p);
+
+      // HUD Score (top right)
+      const scoreStr = String(g.score).padStart(4, "0");
+      const hiStr = `HI ${String(g.hiScore).padStart(4, "0")} ${scoreStr}`;
+      const hudW = this.measureText(hiStr) + 6;
+      this.px(158 - hudW, 3, hudW, 9, p.hudBg);
+      this.drawText(hiStr, 161 - hudW, 5, p.hudAccent);
+
+      // Prompts
+      if (g.status === "idle") {
+        const msg = "CLIQUE OU ^ P/ JOGAR";
+        const mw = this.measureText(msg) + 10;
+        const mx = Math.floor((160 - mw) / 2);
+        this.px(mx, 34, mw, 11, p.hudBg);
+        if (this.frame % 8 < 6) {
+          this.drawText(msg, mx + 5, 37, p.hudText);
+        }
+      } else if (g.status === "gameover") {
+        const msg1 = "FIM DE JOGO!";
+        const msg2 = "CLIQUE OU ^ P/ JOGAR";
+        const w = Math.max(this.measureText(msg1), this.measureText(msg2)) + 12;
+        const mx = Math.floor((160 - w) / 2);
+        this.px(mx, 28, w, 20, p.hudBg);
+        this.drawText(msg1, Math.floor((160 - this.measureText(msg1)) / 2), 31, p.hudAccent);
+        this.drawText(msg2, Math.floor((160 - this.measureText(msg2)) / 2), 40, p.hudText);
       }
     }
 
