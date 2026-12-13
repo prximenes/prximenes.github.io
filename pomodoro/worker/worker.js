@@ -72,11 +72,11 @@ export default {
     }
 
     if (request.method === "POST") {
-      // Rate limit simples por IP (1 envio a cada 5s)
+      // Rate limit real de 3 segundos por IP (KV exige expirationTtl >= 60s, então comparamos o timestamp)
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
       const rlKey = `rl:${ip}`;
-      const recent = await env.RANKING_KV.get(rlKey);
-      if (recent) {
+      const lastTs = Number(await env.RANKING_KV.get(rlKey)) || 0;
+      if (Date.now() - lastTs < 3000) {
         return new Response(
           JSON.stringify({ ok: false, error: "Aguarde alguns segundos antes de enviar novamente." }),
           { status: 429, headers: cors }
@@ -110,7 +110,7 @@ export default {
         );
       }
 
-      await env.RANKING_KV.put(rlKey, "1", { expirationTtl: 60 });
+      await env.RANKING_KV.put(rlKey, String(Date.now()), { expirationTtl: 60 });
 
       const entries = await readRanking(env);
       const now = new Date().toISOString().slice(0, 10);
